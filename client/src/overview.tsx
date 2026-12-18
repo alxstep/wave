@@ -1,0 +1,241 @@
+import { FrameSelect } from "./chartControls";
+import { intraday, fast, windowParams } from "./frames";
+import { useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import {
+  useDesk,
+  Panel,
+  Metric,
+  api,
+  ticker,
+  fmt,
+  signed,
+  tone,
+  empty,
+  date,
+  useAPI,
+  set,
+} from "./core";
+import { trainingBars, move, type Bar, names } from "./market";
+import { Spark } from "./marketUI";
+import { Plot } from "./plot";
+import { download } from "./export";
+export function QuickLoad() {
+  const jobs = useAPI("/v1/jobs", 15000),
+    d = useDesk();
+  const matches = (jobs.data || []).filter(
+    (j: any) =>
+      j.request.kind === "bars" && j.state === "done" && j.fetched > 0,
+  );
+  const last =
+    matches.find(
+      (j: any) =>
+        j.request.symbol === d.symbol &&
+        (d.source === "sim" || j.request.source === d.source),
+    ) ?? matches[0];
+  if (!last) return null;
+  const r = last.request;
+  return (
+    <button
+      className="quick"
+      title={r.start + " — " + r.end}
+      onClick={() => {
+        set({ source: r.source, start: r.start, end: r.end, frame: r.frame });
+        ticker(r.symbol);
+        location.hash = "market";
+      }}
+    >
+      Из сервера · {r.symbol} / {r.source}
+    </button>
+  );
+}
+export function Overview() {
+  const { watch, source, start, end, frame } = useDesk();
+  const tickers = watch.slice(0, 12);
+  const quotes = useQueries({
+    queries: tickers.map((symbol) => {
+      const path =
+        "/v1/bars?" +
+        new URLSearchParams({
+          symbol,
+          source,
+          start,
+          end,
+          frame,
+          ...windowParams(250),
+        });
+      return {
+        queryKey: [path],
+        queryFn: () => api(path),
+        enabled: source !== "sim",
+      };
+    }),
+  });
+  const fixtures = useMemo(
+    () =>
+      source === "sim"
+        ? watch.slice(0, 12).map((s) => trainingBars(s, start, end, frame))
+        : [],
+    [watch, source, start, end, frame],
+  );
+  const instruments = tickers
+    .map((symbol, i) => {
+      const bars: Bar[] =
+        source === "sim" ? fixtures[i].slice(-250) : quotes[i].data?.rows || [];
+      const last = bars.at(-1),
+        change = move(bars);
+      return {
+        symbol,
+        bars,
+        last,
+        change,
+        total: last ? 100 * (last.close / bars[0].close - 1) : NaN,
+      };
+    })
+    .filter((r) => r.last && r.bars.length > 1)
+    .sort((a, b) => b.change - a.change);
+  const top = instruments.slice(0, 5),
+    common = top.map((r) => new Map(r.bars.map((b) => [b.event_at, b.close])));
+  const dates = (top[0]?.bars || [])
+    .map((x) => x.event_at)
+    .filter((t) => common.every((m) => m.has(t)))
+    .slice(-250);
+  const up = instruments.filter((x) => x.change > 0).length,
+    down = instruments.filter((x) => x.change < 0).length;
+  return (
+    <div className="stack">
+      <div className="bar">
+        <FrameSelect />
+      </div>
+      <Panel
+        title="Обзор списка наблюдения"
+        tools={
+          <button
+            disabled={!instruments.length}
+            onClick={() =>
+              download(
+                "watch-" + source,
+                instruments.map((r) => ({
+                  source,
+                  symbol: r.symbol,
+                  asof: r.last?.event_at,
+                  price: r.last?.close,
+                  change: r.change,
+                  total: r.total,
+                })),
+              )
+            }
+          >
+            Экспорт CSV
+          </button>
+        }
+      >
+        <div className="metrics">
+          <Metric
+            label="С данными"
+            value={instruments.length + " / " + tickers.length}
+          />
+          <Metric label="Рост за свечу" value={up} cls="gain" />
+          <Metric label="Снижение" value={down} cls="loss" />
+          <Metric
+            label="Без изменений"
+            value={instruments.length - up - down}
+          />
+        </div>
+        <div className="heat">
+          {instruments.map((r) => (
+            <button
+              key={r.symbol}
+              style={{
+                backgroundColor:
+                  "color-mix(in srgb, var(--" +
+                  (r.change >= 0 ? "up" : "down") +
+                  ") " +
+                  Math.min(35, 6 + 9 * Math.abs(r.change)) +
+                  "%, var(--paper))",
+              }}
+              onClick={() => {
+                ticker(r.symbol);
+                location.hash = "market";
+              }}
+            >
+              <strong>{r.symbol}</strong>
+              <span className={tone(r.change)}>{signed(r.change)}%</span>
+              <small>{fmt(r.last?.close)} USD</small>
+            </button>
+          ))}
+        </div>
+        <p>
+          До 12 тикеров, по 250 последних записей в выбранном периоде. Изменение
+          от предыдущей свечи. Нажмите тикер для перехода к графику.
+        </p>
+      </Panel>
+      {dates.length > 1 && (
+        <Panel title="Сравнение доходности · %">
+          <Plot
+            series="market"
+            x={dates.map((_, i) => i)}
+            labels={dates.map((t) =>
+              intraday(frame)
+                ? t.slice(5, fast(frame) ? 19 : 16).replace("T", " ")
+                : date(t),
+            )}
+            sets={top.map((r, j) => ({
+              title: r.symbol,
+              color: [
+                "var(--accent)",
+                "var(--up)",
+                "var(--down)",
+                "#e69a25",
+                "#469bcc",
+              ][j],
+              values: dates.map(
+                (t) => 100 * (common[j].get(t)! / common[j].get(dates[0])! - 1),
+              ),
+            }))}
+          />
+          <p>
+            Пять лидеров за одну свечу. База сравнения — первое закрытие на
+            последних 250 общих отметках времени.
+          </p>
+        </Panel>
+      )}
+      <Panel title="Инструменты">
+        {instruments.length ? (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Тикер</th>
+                  <th>Последняя свеча UTC</th>
+                  <th>Закрытие</th>
+                  <th>Динамика</th>
+                  <th>За окно</th>
+                  <th>Объём</th>
+                </tr>
+              </thead>
+              <tbody>
+                {instruments.map((r) => (
+                  <tr key={r.symbol}>
+                    <td>
+                      {r.symbol}　<small>{names[r.symbol]}</small>
+                    </td>
+                    <td>{r.last!.event_at.slice(0, 16).replace("T", " ")}</td>
+                    <td>{fmt(r.last!.close)}</td>
+                    <td className={tone(r.total)}>
+                      <Spark values={r.bars.slice(-40).map((b) => b.close)} />
+                    </td>
+                    <td className={tone(r.total)}>{signed(r.total)}%</td>
+                    <td>{fmt(r.last!.volume, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          empty("Добавьте тикеры на странице рынка и загрузите свечи.")
+        )}
+      </Panel>
+    </div>
+  );
+}

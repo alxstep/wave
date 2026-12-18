@@ -1,0 +1,12 @@
+# Wave Server 0.4.0 | Linux x86_64, CPython 3.12
+# API and WebSocket
+fastapi==0.141.1
+pydantic==2.14.4
+uvicorn==0.52.4
+websockets==16.1.1
+
+# Market data and Parquet
+duckdb==2.0.1
+httpx[socks]==0.28.1
+tzdata==2026.6
+cryptography==50.0.0
