@@ -32,7 +32,7 @@ def require(ok, message):
 def field(data, key, limit=1024):
     value = data.get(key, "")
     require(isinstance(value, str) and 0 < len(value.strip()) <= limit and
-            value.isascii() and value.strip().isprintable(), "Проверьте заполнение полей.")
+            value.isascii() and value.strip().isprintable(), "Check the form fields.")
     return value.strip()
 
 
@@ -42,13 +42,13 @@ def callback(url):
             p.username is None and p.password is None and not p.query and not p.fragment
             and p.path in ("", "/") and p.port not in (8765, 8770)
             and p.netloc in ("127.0.0.1", f"127.0.0.1:{p.port}"),
-            "Нужен HTTPS-адрес 127.0.0.1 без пути, например " + DEFAULT)
+            "Use an HTTPS URL for 127.0.0.1 without a path, for example " + DEFAULT)
     return url
 
 
 def encryption(password, salt):
     require(isinstance(password, str) and 12 <= len(password) <= 512,
-            "Для сохранения укажите отдельную парольную фразу от 12 символов.")
+            "Legacy encryption requires a separate passphrase with at least 12 characters.")
     key = Scrypt(salt=salt, length=32, n=2**15, r=8, p=3).derive(password.encode())
     return Fernet(base64.urlsafe_b64encode(key))
 
@@ -107,7 +107,7 @@ class SchwabSession:
         save_encrypted(self.file, info, box)
 
     def begin(self, data):
-        require(not self.status()["locked"], "Сначала разблокируйте или удалите сохранённое подключение.")
+        require(not self.status()["locked"], "Unlock or delete the saved connection first.")
         if data.get("reuse") and self.info.get("key"):
             cfg = {k:self.info[k] for k in ("key", "secret", "callback")}
             box = self.box
@@ -119,7 +119,7 @@ class SchwabSession:
                 salt = secrets.token_bytes(16)
                 box = ((salt, encryption(data.get("password"), salt))
                        if data.get("password") else machine_box(self.file))
-            require(not self.file.exists() or box, "Сначала удалите прежнее сохранённое подключение.")
+            require(not self.file.exists() or box, "Delete the previous saved connection first.")
         state = secrets.token_urlsafe(32)
         self.pending = (time.monotonic()+600, state, cfg, box)
         return {"url": OAUTH+"authorize?"+urlencode(dict(response_type="code",
@@ -134,26 +134,26 @@ class SchwabSession:
                 self.blocked = True
                 self.sync()
                 self.verified = None
-                raise ProviderError("Требуется повторный вход на сайте Schwab.")
-            raise ProviderError(f"Schwab OAuth HTTP {r.status_code}. Проверьте ключи, Callback URL и повторите вход.")
+                raise ProviderError("Sign in again on the Schwab website.")
+            raise ProviderError(f"Schwab OAuth HTTP {r.status_code}. Check the keys and Callback URL, then sign in again.")
         payload = r.json()
         ttl = int(payload.get("expires_in", 1800))
-        require(0 < ttl < 86400, "Неожиданный срок действия токена.")
+        require(0 < ttl < 86400, "Unexpected token lifetime.")
         return dict(cfg, mode="oauth", token=field(payload, "access_token", 12000),
                     refresh=payload.get("refresh_token") or cfg.get("refresh"),
                     expires=time.time()+ttl)
 
     def complete(self, data):
-        require(self.pending and self.pending[0] > time.monotonic(), "Начните подключение заново.")
+        require(self.pending and self.pending[0] > time.monotonic(), "Restart the connection process.")
         _, state, cfg, box = self.pending
         url = urlsplit(field(data, "redirect", 14000))
         expected = urlsplit(cfg["callback"])
         require(url.scheme == "https" and url.netloc == expected.netloc and
-                url.path in ("","/") and not url.fragment, "Адрес не совпадает с Callback URL.")
+                url.path in ("","/") and not url.fragment, "The address does not match the Callback URL.")
         values = parse_qs(url.query, keep_blank_values=True)
-        require(values.get("state") == [state], "Проверка state не пройдена. Используйте последнюю вкладку Schwab.")
+        require(values.get("state") == [state], "State verification failed. Use the most recent Schwab tab.")
         require("error" not in values and len(values.get("code", [])) == 1 and
-                values["code"][0], "Schwab не выдал код. Подтвердите доступ и повторите вход.")
+                values["code"][0], "Schwab did not issue a code. Approve access and sign in again.")
         self.pending = None
         info = self.exchange(cfg, grant_type="authorization_code", code=values["code"][0],
                              redirect_uri=cfg["callback"])
@@ -163,12 +163,12 @@ class SchwabSession:
     def token(self, rejected=None):
         with self.lock:
             d = self.info
-            require(d.get("token") and not self.blocked, "Откройте Настройки → Charles Schwab и подключите источник.")
+            require(d.get("token") and not self.blocked, "Open Settings → Data providers → Charles Schwab and connect the provider.")
             if rejected == d["token"] or d.get("expires", float("inf")) <= time.time()+75:
                 if not d.get("refresh"):
                     self.blocked, self.verified = True, None
                     self.sync()
-                    raise ProviderError("Токен истёк. Подключите Schwab повторно.")
+                    raise ProviderError("Token expired. Reconnect Schwab.")
                 fresh = self.exchange(d, grant_type="refresh_token", refresh_token=d["refresh"])
                 self.info = fresh
                 self.save(fresh, self.box)
@@ -194,9 +194,9 @@ class SchwabSession:
             rejected = token
         if r.status_code == 401:
             self.reject(token)
-        require(r.status_code == 200, f"Schwab HTTP {r.status_code}. Проверьте Market Data Production и срок доступа.")
+        require(r.status_code == 200, f"Schwab HTTP {r.status_code}. Check Market Data Production and the access expiration date.")
         result = r.json()
-        require(result.get("symbol") == "SPY" and result.get("candles"), "Schwab не вернул свечи SPY.")
+        require(result.get("symbol") == "SPY" and result.get("candles"), "Schwab returned no SPY bars.")
         self.verified = {"at":time.time(), "count":len(result["candles"])}
 
     def action(self, operation, data):
@@ -206,17 +206,17 @@ class SchwabSession:
             if operation == "complete":
                 self.complete(data)
             elif operation == "token":
-                require(not self.file.exists(), "Сначала удалите сохранённый профиль.")
+                require(not self.file.exists(), "Delete the saved profile first.")
                 self.info = dict(mode="manual", token=field(data,"token",12000))
                 self.pending, self.verified, self.box, self.blocked = None, None, None, False
             elif operation == "unlock":
-                require(self.file.is_file() and not self.box, "Профиль уже открыт или отсутствует.")
+                require(self.file.is_file() and not self.box, "Profile already unlocked or missing.")
                 blob = self.file.read_bytes()
                 cipher = encryption(data.get("password"), blob[:16])
                 try:
                     info = json.loads(cipher.decrypt(blob[16:]))
                 except InvalidToken:
-                    raise ProviderError("Неверная парольная фраза или повреждён профиль.") from None
+                    raise ProviderError("Incorrect passphrase or damaged profile.") from None
                 box=(blob[:16],cipher)
                 if data.get("migrate"):
                     box=machine_box(self.file)
@@ -233,7 +233,7 @@ class SchwabSession:
                 self.pending, self.box, self.verified = None, None, None
                 self.info, self.blocked = {}, False
             else:
-                raise ProviderError("Неизвестное действие.")
+                raise ProviderError("Unknown action.")
             self.sync()
             return self.status()
 
@@ -248,7 +248,7 @@ def mount(api, session, provider="schwab"):
         # Do not expose request inputs via model-validation errors or generated docs.
         if request.headers.get("x-volna-ui") != "1" or request.headers.get(
                 "content-type","").split(";")[0] != "application/json" or request.url.query:
-            raise HTTPException(403, "Используйте настройки Wave.")
+            raise HTTPException(403, "Use Wave settings.")
         try:
             packet = await request.body()
             if len(packet)>16384:
@@ -261,8 +261,8 @@ def mount(api, session, provider="schwab"):
         except ProviderError as exc:
             raise HTTPException(400,str(exc)) from None
         except httpx.HTTPError:
-            raise HTTPException(502,"Не удалось связаться с поставщиком. Проверьте сеть и повторите.") from None
+            raise HTTPException(502,"Could not reach the provider. Check your network and try again.") from None
         except OSError:
-            raise HTTPException(500, "Не удалось прочитать или сохранить профиль на сервере.") from None
+            raise HTTPException(500, "Could not read or save the profile on the server.") from None
         except Exception:
-            raise HTTPException(400,"Некорректные поля или ответ поставщика. Проверьте настройки.") from None
+            raise HTTPException(400,"Invalid form fields or provider response. Check your settings.") from None

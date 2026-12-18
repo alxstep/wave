@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { unsupportedVix, vixNotice } from "./availability";
 import { windowParams, batch } from "./frames";
 import { bs, days as remaining } from "./finance";
@@ -172,7 +173,7 @@ export function useMarket(count = batch) {
   const error =
     (sim || source === "demo") && !trainingSymbol(symbol)
       ? symbol +
-        " отсутствует в учебном списке. Для реальных котировок выберите поставщика."
+        tr(" is not in the simulator. Select a provider for live quotes.")
       : unsupportedVix(source, symbol)
         ? vixNotice
         : !sim && (b.error || c.error)?.message;

@@ -1,3 +1,4 @@
+import { tr, locale, message } from "./i18n.ts";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -34,7 +35,7 @@ type Connection = {
   verified?: { at: number; count: number };
   environment: boolean;
 };
-const local = (t: number) => new Date(t * 1000).toLocaleString("ru");
+const local = (t: number) => new Date(t * 1000).toLocaleString(locale);
 export function SchwabSettings() {
   const status = useAPI("/v1/schwab", 15000);
   const s: Connection | undefined = status.data;
@@ -48,7 +49,7 @@ export function SchwabSettings() {
     if (!url) return;
     const t = setTimeout(() => {
       link("");
-      fail("Срок ссылки истёк. Начните подключение заново.");
+      fail(tr("Link expired. Start the connection process again."));
     }, 600000);
     return () => clearTimeout(t);
   }, [url]);
@@ -57,7 +58,9 @@ export function SchwabSettings() {
     if (
       action === "disconnect" &&
       !confirm(
-        "Удалить данные подключения из Wave? Сохранённые котировки останутся. Отозвать разрешение у брокера можно на сайте Schwab.",
+        tr(
+          "Remove the connection from Wave? Saved quotes will remain. You can revoke access on the Schwab website.",
+        ),
       )
     )
       return;
@@ -72,14 +75,14 @@ export function SchwabSettings() {
         signal: AbortSignal.timeout(44000),
       });
       const result = await r.json();
-      if (!r.ok) throw Error(result.detail || "Запрос отклонён");
+      if (!r.ok) throw Error(message(result.detail) || tr("Request rejected"));
       if (action === "begin") {
         const target = new URL(result.url);
         if (
           target.origin !== "https://api.schwabapi.com" ||
           target.pathname !== "/v1/oauth/authorize"
         )
-          throw Error("Неизвестный адрес авторизации");
+          throw Error(tr("Unknown authorization URL"));
         link(target.href);
       } else {
         link("");
@@ -92,7 +95,7 @@ export function SchwabSettings() {
         }
       }
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Ошибка связи с сервером");
+      fail(e instanceof Error ? e.message : tr("Server communication error"));
     } finally {
       pending("");
       void status.refetch();
@@ -116,16 +119,16 @@ export function SchwabSettings() {
     };
   }
   const state = !s
-    ? "Нет соединения"
+    ? tr("No connection")
     : s.locked
-      ? "Профиль заблокирован"
+      ? tr("Profile locked")
       : s.reconnect
-        ? "Повторите вход"
+        ? tr("Sign in again")
         : s.verified
-          ? "Доступ проверен"
+          ? tr("Access verified")
           : s.connected
-            ? "Подключено · без проверки"
-            : "Не подключено";
+            ? tr("Connected · unverified")
+            : tr("Not connected");
   return (
     <section className="panel broker wide" aria-label="Charles Schwab">
       <div className="broker-head">
@@ -146,30 +149,31 @@ export function SchwabSettings() {
         <div className="padded">
           <strong>
             {status.isLoading
-              ? "Проверка сервера…"
-              : "Для подключения запустите сервер Wave версии 0.2.0 или новее."}
+              ? tr("Checking server…")
+              : tr(
+                  "Start the Wave server included with this release to connect.",
+                )}
           </strong>{" "}
-          <button onClick={() => status.refetch()}>Повторить</button>
+          <button onClick={() => status.refetch()}>{tr("Retry")}</button>
         </div>
       ) : (
         <div className="broker-grid">
           <div>
             {url ? (
               <div className="stack">
-                <strong>Подтверждение доступа</strong>
+                <strong>{tr("Authorize access")}</strong>
                 <a
                   className="btn primary"
                   target="_blank"
                   rel="noreferrer noopener"
                   href={url}
                 >
-                  Войти на сайте Schwab <ArrowUpRight />
+                  {tr("Sign in at Schwab")} <ArrowUpRight />
                 </a>
                 <p>
-                  Подтвердите доступ к рыночным данным и дождитесь перехода на
-                  127.0.0.1. Если браузер сообщает об отказе в соединении,
-                  скопируйте весь адрес из адресной строки. Сразу вставьте его
-                  ниже.
+                  {tr(
+                    "Approve market data access and wait for the redirect to 127.0.0.1. If the browser reports a refused connection, copy the entire URL from the address bar and paste it below immediately.",
+                  )}{" "}
                 </p>
                 <form
                   key="callback"
@@ -178,7 +182,7 @@ export function SchwabSettings() {
                   onSubmit={submit("complete")}
                 >
                   <label>
-                    Адрес после подтверждения
+                    {tr("Redirect URL after approval")}{" "}
                     <input
                       name="redirect"
                       type="password"
@@ -189,27 +193,28 @@ export function SchwabSettings() {
                   </label>
                   <div className="bar">
                     <button type="submit" disabled={!!busy} className="primary">
-                      Завершить подключение
+                      {tr("Finish connecting")}{" "}
                     </button>
                     <button
                       type="button"
                       disabled={!!busy}
                       onClick={() => act("cancel")}
                     >
-                      Отменить
+                      {tr("Cancel job")}{" "}
                     </button>
                   </div>
                 </form>
               </div>
             ) : s.locked && !s.old_profile ? (
               <div className="stack">
-                <strong>Ключ профиля недоступен</strong>
+                <strong>{tr("Profile key unavailable")}</strong>
                 <p>
-                  Восстановите profiles.key и перезапустите сервер или удалите
-                  профиль и подключитесь заново.
+                  {tr(
+                    "Restore profiles.key and restart the server, or delete the profile and reconnect.",
+                  )}{" "}
                 </p>
                 <button onClick={() => act("disconnect")}>
-                  Удалить профиль
+                  {tr("Delete profile")}{" "}
                 </button>
               </div>
             ) : s.locked ? (
@@ -219,9 +224,9 @@ export function SchwabSettings() {
                 autoComplete="off"
                 onSubmit={submit("unlock")}
               >
-                <strong>Перенести прежний профиль</strong>
+                <strong>{tr("Migrate previous profile")}</strong>
                 <label>
-                  Старая парольная фраза Volna для однократного переноса
+                  {tr("Previous Volna passphrase for one-time migration")}{" "}
                   <input
                     type="password"
                     name="password"
@@ -232,7 +237,7 @@ export function SchwabSettings() {
                 </label>
                 <div className="bar">
                   <button disabled={!!busy} className="primary">
-                    <LockKeyhole /> Разблокировать
+                    <LockKeyhole /> {tr("Unlock")}{" "}
                   </button>
                   <button
                     type="button"
@@ -240,7 +245,7 @@ export function SchwabSettings() {
                     disabled={!!busy}
                     onClick={() => act("disconnect")}
                   >
-                    Удалить профиль
+                    {tr("Delete profile")}{" "}
                   </button>
                 </div>
               </form>
@@ -250,25 +255,27 @@ export function SchwabSettings() {
                   {s.mode === "oauth"
                     ? "OAuth 2.0"
                     : s.mode === "environment"
-                      ? "Токен окружения"
-                      : "Временный токен"}
+                      ? tr("Environment token")
+                      : tr("Temporary token")}
                 </strong>
                 <p>
                   {s.saved
-                    ? "Профиль зашифрован на сервере. "
-                    : "Только текущий сеанс сервера. "}
+                    ? tr("Profile encrypted on the server. ")
+                    : tr("Current server session only. ")}
                   {s.refreshable
-                    ? "Токен обновится при следующем запросе, если срок подходит к концу."
-                    : "Обновление вручную."}
+                    ? tr(
+                        "The token will refresh on the next request if it is near expiration.",
+                      )
+                    : tr("Manual refresh required.")}
                 </p>
                 {s.expires && (
                   <small>
-                    Срок текущего access token до {local(s.expires)}
+                    {tr("Access token expires")} {local(s.expires)}
                   </small>
                 )}
                 {s.verified && (
                   <div className="verified">
-                    <CircleCheck size={18} /> SPY · дневных свечей получено{" "}
+                    <CircleCheck size={18} /> {tr("SPY · Daily bars received")}{" "}
                     {s.verified.count} · {local(s.verified.at)}
                   </div>
                 )}
@@ -279,7 +286,7 @@ export function SchwabSettings() {
                       disabled={!!busy}
                       onClick={() => act("test")}
                     >
-                      <RefreshCw /> Проверить доступ
+                      <RefreshCw /> {tr("Verify access")}{" "}
                     </button>
                   )}
                   {s.connected && (
@@ -295,7 +302,7 @@ export function SchwabSettings() {
                         location.hash = "data";
                       }}
                     >
-                      К загрузке SPY
+                      {tr("Load SPY data")}{" "}
                     </button>
                   )}
                   {s.mode === "oauth" && (
@@ -303,7 +310,7 @@ export function SchwabSettings() {
                       disabled={!!busy}
                       onClick={() => act("begin", { reuse: true })}
                     >
-                      Повторить вход
+                      {tr("Reconnect")}{" "}
                     </button>
                   )}
                   <button
@@ -311,13 +318,14 @@ export function SchwabSettings() {
                     disabled={!!busy}
                     onClick={() => act("disconnect")}
                   >
-                    Отключить
+                    {tr("Disconnect")}{" "}
                   </button>
                 </div>
                 {s.environment && (
                   <small>
-                    В окружении сервера задан старый токен. При перезапуске он
-                    может снова активироваться.
+                    {tr(
+                      "The server environment contains an older token. It may be used again after a restart.",
+                    )}{" "}
                   </small>
                 )}
               </div>
@@ -340,7 +348,7 @@ export function SchwabSettings() {
                       fail("");
                     }}
                   >
-                    Готовый токен
+                    {tr("Existing token")}{" "}
                   </button>
                 </div>
                 {method === "oauth" ? (
@@ -359,7 +367,7 @@ export function SchwabSettings() {
                           required
                           maxLength={1024}
                           autoComplete="off"
-                          placeholder="Из App Details"
+                          placeholder={tr("From App Details")}
                         />
                       </label>
                       <label>
@@ -370,7 +378,7 @@ export function SchwabSettings() {
                           autoComplete="new-password"
                           required
                           maxLength={1024}
-                          placeholder="Из App Details"
+                          placeholder={tr("From App Details")}
                         />
                       </label>
                     </div>
@@ -387,13 +395,13 @@ export function SchwabSettings() {
                         />
                         <button
                           type="button"
-                          title="Скопировать адрес"
+                          title={tr("Copy URL")}
                           onClick={async () => {
                             try {
                               await navigator.clipboard.writeText(cb);
-                              notify("Адрес скопирован");
+                              notify(tr("URL copied"));
                             } catch {
-                              notify("Выделите и скопируйте адрес вручную");
+                              notify(tr("Select and copy the URL manually"));
                             }
                           }}
                         >
@@ -407,19 +415,20 @@ export function SchwabSettings() {
                         checked={remember}
                         onChange={(e) => toggle(e.target.checked)}
                       />{" "}
-                      Сохранить зашифрованный профиль на сервере
+                      {tr("Save encrypted profile on the server")}{" "}
                     </label>
                     {remember && (
                       <small>
-                        Профиль откроется автоматически под текущим
-                        пользователем Linux.
+                        {tr(
+                          "The profile will unlock automatically for the current Linux user.",
+                        )}{" "}
                       </small>
                     )}
                     <div className="bar">
                       <button className="primary" disabled={!!busy}>
-                        <KeyRound /> Начать подключение
+                        <KeyRound /> {tr("Start connection")}{" "}
                       </button>
-                      <small>Шаг 1 из 2</small>
+                      <small>{tr("Step 1 of 2")}</small>
                     </div>
                   </form>
                 ) : (
@@ -436,22 +445,22 @@ export function SchwabSettings() {
                         name="token"
                         required
                         autoComplete="off"
-                        placeholder="Только токен, без Bearer"
+                        placeholder={tr("Token only, without Bearer")}
                       />
                     </label>
                     <p>
-                      Временный доступ до истечения токена или остановки
-                      сервера. Для автоматического обновления используйте OAuth
-                      2.0.
+                      {tr(
+                        "Temporary access until the token expires or the server stops. Use OAuth 2.0 for automatic refresh.",
+                      )}{" "}
                     </p>
                     <button className="primary" disabled={!!busy}>
-                      Применить токен
+                      {tr("Apply token")}{" "}
                     </button>
                   </form>
                 )}
               </>
             )}
-            {busy && <p role="status">Выполняется запрос…</p>}
+            {busy && <p role="status">{tr("Request in progress…")}</p>}
             {error && (
               <p className="loss" role="alert">
                 {error}
@@ -460,38 +469,42 @@ export function SchwabSettings() {
           </div>
           <div className="guide">
             <h4>
-              <ShieldCheck size={18} /> Доступ только к рыночным данным
+              <ShieldCheck size={18} /> {tr("Market data only")}{" "}
             </h4>
             {s.connected ? (
               <>
                 <p>
-                  «Проверить доступ» запрашивает дневные свечи SPY без
-                  сохранения. Для записи нажмите «К загрузке SPY», затем
-                  «Загрузить» в разделе «Данные».
+                  {tr(
+                    "Verify access requests daily SPY bars without saving them. To save bars, select Load SPY data, then Load in Data.",
+                  )}{" "}
                 </p>
                 <p>
-                  Для опционов выберите «Опционы» и сделайте снимок. Доступ к
-                  реальным заявкам отсутствует.
+                  {tr(
+                    "For options, select Options and capture a snapshot. Live orders are disabled.",
+                  )}{" "}
                 </p>
               </>
             ) : (
               <>
                 <p>
-                  На портале Schwab выберите Trader API — Individual и Market
-                  Data Production. Откройте Dashboard → Apps → Create App.
+                  {tr(
+                    "On the Schwab portal, choose Trader API — Individual and Market Data Production. Open Dashboard → Apps → Create App.",
+                  )}{" "}
                 </p>
                 <p>
-                  Укажите тот же Callback URL, что в Wave. После одобрения
-                  приложения возьмите оба ключа в App Details.
+                  {tr(
+                    "Use the same Callback URL as in Wave. After approval, find both keys in App Details.",
+                  )}{" "}
                 </p>
               </>
             )}
             <a href={portal} target="_blank" rel="noopener noreferrer">
-              Портал разработчика Schwab <ArrowUpRight size={14} />
+              {tr("Schwab Developer Portal")} <ArrowUpRight size={14} />
             </a>
             <p className="hint">
-              Вводите логин и пароль брокера только на сайте Schwab. Не
-              передавайте ключи и адрес подтверждения другим людям.
+              {tr(
+                "Enter your broker credentials only on the Schwab website. Keep keys and redirect URLs private.",
+              )}{" "}
             </p>
           </div>
         </div>
@@ -507,14 +520,14 @@ export function SchwabNotice() {
         Charles Schwab ·{" "}
         {s.data?.connected
           ? s.data.verified
-            ? "Доступ проверен"
-            : "Подключено"
+            ? tr("Access verified")
+            : tr("Connected")
           : s.data?.locked
-            ? "Разблокируйте профиль"
-            : "Требуется подключение"}
+            ? tr("Unlock your profile")
+            : tr("Connection required")}
       </strong>
       <a href="#settings/schwab" className="btn">
-        Настроить Schwab
+        {tr("Configure Schwab")}{" "}
       </a>
     </div>
   );

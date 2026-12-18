@@ -145,7 +145,7 @@ class Frames(unittest.TestCase):
             def invalid(r):
                 return httpx.Response(400,json={"message":"invalid symbol"})
             with httpx.Client(transport=httpx.MockTransport(invalid)) as client:
-                with self.assertRaisesRegex(ProviderError,"не распознал"):
+                with self.assertRaisesRegex(ProviderError,"did not recognize"):
                     Alpaca(client,{"test":"ok"}).fetch(Request(**bad))
 
     def test_tail_and_reverse_paging_above_twenty_thousand(self):

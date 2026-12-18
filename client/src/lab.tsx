@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { FrameSelect } from "./chartControls";
 import { intraday, fast } from "./frames";
 import { download } from "./export";
@@ -12,7 +13,9 @@ export function Lab() {
   return m.bars.length >= 5 ? (
     <>
       {m.more && (
-        <p>Расчёт выполнен по последним 10 000 записям выбранного периода.</p>
+        <p>
+          {tr("Results use the last 10,000 records in the selected period.")}
+        </p>
       )}
       <Study
         key={m.symbol + m.source + m.frame + m.bars.length}
@@ -22,7 +25,7 @@ export function Lab() {
   ) : (
     <>
       <FrameSelect />
-      {empty("Загрузите минимум пять свечей за выбранные даты.")}
+      {empty(tr("Load at least five bars for the selected dates."))}
     </>
   );
 }
@@ -50,7 +53,7 @@ export function Report({
   return (
     <>
       <Panel
-        title="Кривая капитала"
+        title={tr("Equity curve")}
         tools={
           <button
             onClick={() => {
@@ -70,24 +73,24 @@ export function Report({
               );
             }}
           >
-            Результаты CSV
+            {tr("Export results to CSV")}{" "}
           </button>
         }
       >
         <div className="metrics">
           <Metric
-            label="Результат, $"
+            label={tr("P&L, $")}
             value={fmt(result.net)}
             cls={tone(result.net)}
           />
-          <Metric label="Макс. просадка" value={fmt(result.dd) + "%"} />
-          <Metric label="Закрыто" value={result.count} />
-          <Metric label="Прибыльных, %" value={fmt(result.win)} />
+          <Metric label={tr("Max drawdown")} value={fmt(result.dd) + "%"} />
+          <Metric label={tr("Closed")} value={result.count} />
+          <Metric label={tr("Win rate, %")} value={fmt(result.win)} />
           <Metric
-            label="Шарп · ставка 0"
+            label={tr("Sharpe · zero risk-free rate")}
             value={minute ? "—" : fmt(result.sharpe)}
           />
-          <Metric label="Открыто, ед." value={fmt(result.qty)} />
+          <Metric label={tr("Open units")} value={fmt(result.qty)} />
         </div>
         <Plot
           series="market"
@@ -96,12 +99,12 @@ export function Report({
           zero={false}
           sets={[
             {
-              title: "Стратегия",
+              title: tr("Strategy"),
               color: "var(--accent)",
               values: indexes.map((i) => result.curve[i]),
             },
             {
-              title: "Купить и держать без издержек",
+              title: tr("Buy and hold before costs"),
               color: "var(--up)",
               values: indexes.map(
                 (i) => (capital * bars[i].close) / bars[0].close,
@@ -111,19 +114,19 @@ export function Report({
         />
       </Panel>
       <Panel
-        title="Журнал исполнения"
-        tools={<small>Последние 300 событий</small>}
+        title={tr("Execution log")}
+        tools={<small>{tr("Last 300 events")}</small>}
       >
         {result.orders.length ? (
           <div className="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Дата UTC</th>
-                  <th>Событие</th>
-                  <th>Цена $</th>
-                  <th>Единицы</th>
-                  <th>Баланс с переоценкой</th>
+                  <th>{tr("Date UTC")}</th>
+                  <th>{tr("Event")}</th>
+                  <th>{tr("Price, $")}</th>
+                  <th>{tr("Units")}</th>
+                  <th>{tr("Marked-to-market equity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,7 +146,7 @@ export function Report({
             </table>
           </div>
         ) : (
-          empty("Нет исполнений. Проверьте длину ряда и условия сигнала.")
+          empty(tr("No fills. Check the series length and signal conditions."))
         )}
       </Panel>
     </>
@@ -176,26 +179,34 @@ function Study({ bars }: { bars: Bar[] }) {
       : backtest(visible, signals, capital, cost);
   return (
     <div className="stack">
-      <Panel title={symbol + " · Историческая проверка"}>
+      <Panel title={symbol + tr(" · Backtest")}>
         <div className="form padded">
           <label>
-            Модель
+            {tr("Model")}{" "}
             <select value={kind} onChange={(e) => choose(e.target.value)}>
-              <option value="trend">SMA · тренд</option>
-              <option value="revert">SMA · возврат</option>
-              {frame === "1d" && <option value="call">Модель Call 30D</option>}
+              <option value="trend">{tr("SMA · Trend following")}</option>
+              <option value="revert">{tr("SMA · Mean reversion")}</option>
+              {frame === "1d" && (
+                <option value="call">{tr("30-day call model")}</option>
+              )}
             </select>
           </label>
-          <Num label="Быстрая SMA" min={1} max={250} update={f} value={fast} />
           <Num
-            label="Медленная SMA"
+            label={tr("Fast SMA")}
+            min={1}
+            max={250}
+            update={f}
+            value={fast}
+          />
+          <Num
+            label={tr("Slow SMA")}
             min={2}
             max={500}
             update={s}
             value={slow}
           />
           <Num
-            label="Издержки, б.п."
+            label={tr("Costs, bps")}
             min={0}
             max={1000}
             value={cost}
@@ -203,7 +214,7 @@ function Study({ bars }: { bars: Bar[] }) {
           />
           {kind === "call" && (
             <Num
-              label="Постоянная IV, %"
+              label={tr("Fixed IV, %")}
               min={1}
               max={250}
               value={vol}
@@ -213,14 +224,19 @@ function Study({ bars }: { bars: Bar[] }) {
         </div>
         <p>
           {kind === "call"
-            ? "Гипотетический ATM Call, один контракт на 100 единиц по модельной премии. Расчёт на закрытии первой свечи через 30 календарных дней или позднее. Реальные исторические котировки опционов не используются."
-            : "Long / cash. Вход всем капиталом, дробные единицы. Выход при обратном условии. Издержки на каждую сторону. Нереализованный результат включён по последнему закрытию."}{" "}
-          Сигнал по закрытию, вход на следующем открытии. Данные могут содержать
-          поздние исправления.
+            ? tr(
+                "Hypothetical ATM call for 100 units at a modeled premium. Valued at the first bar close at least 30 calendar days later. Historical option quotes are not used.",
+              )
+            : tr(
+                "Long or cash. Invest all capital using fractional units. Exit on the opposite signal. Costs apply on each side. Unrealized P&L uses the last close.",
+              )}{" "}
+          {tr(
+            "Signals use the closing price and entries use the next open. Data may include later revisions.",
+          )}{" "}
         </p>
       </Panel>
       <Panel
-        title={"Повтор · " + date(visible.at(-1)!.event_at)}
+        title={tr("Replay · ") + date(visible.at(-1)!.event_at)}
         tools={
           <>
             <button
@@ -229,7 +245,7 @@ function Study({ bars }: { bars: Bar[] }) {
                 seek(2);
               }}
             >
-              С начала
+              {tr("Restart")}{" "}
             </button>
             <button
               onClick={() => {
@@ -237,7 +253,7 @@ function Study({ bars }: { bars: Bar[] }) {
                 play(!playing);
               }}
             >
-              {playing ? "Пауза" : "Пуск"}
+              {playing ? tr("Pause") : tr("Play")}
             </button>
             <button
               onClick={() => {
@@ -245,7 +261,7 @@ function Study({ bars }: { bars: Bar[] }) {
                 seek(Math.min(pos + 1, bars.length));
               }}
             >
-              Шаг
+              {tr("Step")}{" "}
             </button>
             <button
               onClick={() => {
@@ -253,7 +269,7 @@ function Study({ bars }: { bars: Bar[] }) {
                 seek(bars.length);
               }}
             >
-              В конец
+              {tr("Go to end")}{" "}
             </button>
           </>
         }
@@ -261,7 +277,7 @@ function Study({ bars }: { bars: Bar[] }) {
         <div className="padded bar">
           <input
             style={{ flex: 1 }}
-            aria-label="Свеча"
+            aria-label={tr("Bar")}
             type="range"
             min={2}
             max={bars.length}
@@ -278,7 +294,7 @@ function Study({ bars }: { bars: Bar[] }) {
         <Chart bars={visible} />
       </Panel>
       {fast >= slow ? (
-        empty("Быстрая SMA должна быть короче медленной.")
+        empty(tr("The fast SMA period must be shorter than the slow one."))
       ) : (
         <Report
           bars={visible}

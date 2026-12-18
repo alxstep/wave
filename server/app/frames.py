@@ -26,7 +26,7 @@ def base_frame(source, frame):
     unit = frame[-1]
     if unit in "ts":
         if source == "schwab":
-            raise ValueError("Для тиков и секунд выберите Alpaca IEX или демо сервера.")
+            raise ValueError("Select Alpaca IEX or Server demo for ticks and second bars.")
         return "1t"
     if unit in "mh":
         if unit == "m" and (source == "alpaca" or

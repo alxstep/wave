@@ -1,3 +1,4 @@
+import { tr, locale, message } from "./i18n.ts";
 import { useState, type FormEvent } from "react";
 import { KeyRound, LockKeyhole, CircleCheck } from "lucide-react";
 import { client, useAPI, set, day, ticker } from "./core";
@@ -16,7 +17,9 @@ export function AlpacaSettings() {
       busy ||
       (action === "disconnect" &&
         !confirm(
-          "Отключить Alpaca и удалить профиль из Wave? Котировки останутся. Ключи у поставщика не отзываются.",
+          tr(
+            "Disconnect Alpaca and delete the Wave profile? Market data will be kept. Your Alpaca keys will remain valid.",
+          ),
         ))
     )
       return;
@@ -31,11 +34,11 @@ export function AlpacaSettings() {
         signal: AbortSignal.timeout(44000),
       });
       const result = await r.json();
-      if (!r.ok) throw Error(result.detail || "Не удалось выполнить запрос");
+      if (!r.ok) throw Error(message(result.detail) || tr("Request failed"));
       client.setQueryData(["/v1/alpaca"], result);
       if (action === "disconnect") save(false);
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Не удалось связаться с сервером");
+      fail(e instanceof Error ? e.message : tr("Could not reach the server"));
     } finally {
       pending("");
       void state.refetch();
@@ -65,47 +68,49 @@ export function AlpacaSettings() {
         </div>
         <div>
           <h3>Alpaca IEX</h3>
-          <small>Market Data API · акции и ETF</small>
+          <small>{tr("Market Data API · Stocks and ETFs")}</small>
         </div>
         <div className="right" />
         <span className="badge">
           <i className={s?.verified ? "on" : ""} />
           {providers.isError || state.isError
-            ? "Нет связи"
+            ? tr("Offline")
             : providers.isLoading || state.isLoading
-              ? "Проверка…"
+              ? tr("Checking…")
               : s?.locked
-                ? "Профиль заблокирован"
+                ? tr("Profile locked")
                 : s?.verified
-                  ? "Доступ проверен"
+                  ? tr("Access verified")
                   : ready
-                    ? "Ключи заданы"
-                    : "Не подключено"}
+                    ? tr("Keys configured")
+                    : tr("Not connected")}
         </span>
       </div>
       <div className="broker-grid">
         <div>
           {providers.isError || state.isError ? (
             <>
-              <p>Нет связи с сервером Wave. Проверьте, запущен ли он.</p>
+              <p>
+                {tr("Cannot reach the Wave server. Check that it is running.")}
+              </p>
               <button
                 onClick={() => {
                   void providers.refetch();
                   if (available) void state.refetch();
                 }}
               >
-                Повторить
+                {tr("Retry")}{" "}
               </button>
             </>
           ) : providers.isLoading || state.isLoading ? (
-            <p>Проверка сервера…</p>
+            <p>{tr("Checking server…")}</p>
           ) : !available ? (
             <>
-              <h4>Ввод ключей недоступен</h4>
+              <h4>{tr("Key entry unavailable")}</h4>
               <p>
-                Эта версия сервера читает APCA_API_KEY_ID и APCA_API_SECRET_KEY
-                только при запуске. Для настройки из приложения запустите сервер
-                0.4.0 из полного архива Wave v1.4.
+                {tr(
+                  "This server reads APCA_API_KEY_ID and APCA_API_SECRET_KEY only at startup. Start the server included with Wave to configure access in the app.",
+                )}{" "}
               </p>
               {ready && (
                 <a
@@ -113,7 +118,7 @@ export function AlpacaSettings() {
                   href="#data"
                   onClick={() => set({ source: "alpaca", frame: "1d" })}
                 >
-                  Перейти к данным
+                  {tr("Go to Data")}{" "}
                 </a>
               )}
             </>
@@ -124,17 +129,18 @@ export function AlpacaSettings() {
                   <>
                     <h4>
                       {s.mode === "encrypted"
-                        ? "Зашифрованный профиль"
+                        ? tr("Encrypted profile")
                         : s.mode === "environment"
-                          ? "Ключи из окружения сервера"
-                          : "До остановки сервера"}
+                          ? tr("Keys from the server environment")
+                          : tr("Until the server stops")}
                     </h4>
                     {s.verified && (
                       <div className="verified">
                         <CircleCheck size={18} />
-                        SPY · получено свечей за 14 дней — {s.verified.count}
+                        {tr("SPY · Bars received over 14 days —")}{" "}
+                        {s.verified.count}
                         <br />
-                        {new Date(s.verified.at * 1000).toLocaleString("ru")}
+                        {new Date(s.verified.at * 1000).toLocaleString(locale)}
                       </div>
                     )}
                     <div className="bar">
@@ -143,7 +149,7 @@ export function AlpacaSettings() {
                         disabled={!!busy}
                         onClick={() => void act("test")}
                       >
-                        Проверить доступ
+                        {tr("Verify access")}{" "}
                       </button>
                       <a
                         className="btn"
@@ -158,14 +164,14 @@ export function AlpacaSettings() {
                           });
                         }}
                       >
-                        К загрузке SPY
+                        {tr("Load SPY data")}{" "}
                       </a>
                     </div>
                   </>
                 ) : (
                   <form className="stack" onSubmit={submit} autoComplete="off">
                     <h4>
-                      {s.locked ? "Разблокировка профиля" : "Ключи доступа"}
+                      {s.locked ? tr("Unlock profile") : tr("API credentials")}
                     </h4>
                     {!s.locked && (
                       <>
@@ -195,45 +201,49 @@ export function AlpacaSettings() {
                             checked={remember}
                             onChange={(e) => save(e.target.checked)}
                           />
-                          Сохранить на сервере в зашифрованном виде
+                          {tr("Save encrypted credentials on the server")}{" "}
                         </label>
                       </>
                     )}
                     {s.locked && s.old_profile ? (
                       <label>
-                        Старая парольная фраза Volna для однократного переноса
+                        {tr("Previous Volna passphrase for one-time migration")}{" "}
                         <input
                           name="password"
                           type="password"
                           required
                           minLength={12}
                           maxLength={512}
-                          placeholder="Не менее 12 символов"
+                          placeholder={tr("At least 12 characters")}
                           autoComplete="new-password"
                         />
                       </label>
                     ) : (
                       <small>
                         {s.locked
-                          ? "Восстановите profiles.key и перезапустите сервер или удалите профиль и подключитесь заново."
+                          ? tr(
+                              "Restore profiles.key and restart the server, or delete the profile and reconnect.",
+                            )
                           : remember
-                            ? "Профиль откроется автоматически под текущим пользователем Linux."
-                            : "Ключи останутся в памяти до остановки сервера."}
+                            ? tr(
+                                "The profile will unlock automatically for the current Linux user.",
+                              )
+                            : tr("Keys stay in memory until the server stops.")}
                       </small>
                     )}
                     <button
                       className="primary"
                       disabled={!!busy || (s.locked && !s.old_profile)}
                     >
-                      {s.locked ? "Разблокировать" : "Проверить и подключить"}
+                      {s.locked ? tr("Unlock") : tr("Verify and connect")}
                     </button>
                   </form>
                 )}
                 {s.environment && (
                   <small>
-                    При запуске сервер получает ключи из окружения. После
-                    удаления профиля при следующем запуске снова будут
-                    использованы эти ключи.
+                    {tr(
+                      "The server reads keys from its environment at startup. If you delete the profile, it will use those keys again on the next start.",
+                    )}{" "}
                   </small>
                 )}
                 {(s.saved || s.connected) && (
@@ -242,14 +252,14 @@ export function AlpacaSettings() {
                       disabled={!!busy}
                       onClick={() => void act("disconnect")}
                     >
-                      {s.locked ? "Удалить профиль" : "Отключить"}
+                      {s.locked ? tr("Delete profile") : tr("Disconnect")}
                     </button>
                   </div>
                 )}
               </div>
             )
           )}
-          {busy && <p role="status">Выполняется запрос…</p>}
+          {busy && <p role="status">{tr("Request in progress…")}</p>}
           {error && (
             <p role="alert" className="loss">
               {error}
@@ -257,29 +267,32 @@ export function AlpacaSettings() {
           )}
         </div>
         <div className="guide">
-          <h4>Где взять ключи</h4>
+          <h4>{tr("Where to get your keys")}</h4>
           <p>
-            1. Откройте{" "}
+            {tr("1. Open the")}{" "}
             <a
               href="https://app.alpaca.markets/"
               target="_blank"
               rel="noreferrer"
             >
-              кабинет Alpaca
+              {tr("Alpaca dashboard")}{" "}
             </a>{" "}
-            и найдите раздел API Keys.
+            {tr("and find API Keys.")}{" "}
           </p>
           <p>
-            2. Если ключей ещё нет, нажмите Generate New Keys. Сохраните
-            секретный ключ при создании.
+            {tr(
+              "2. If you have no keys, select Generate New Keys. Save the secret key when it appears.",
+            )}{" "}
           </p>
           <p>
-            3. Введите оба ключа в Wave. При подключении сервер запросит дневные
-            свечи SPY за последние 14 завершённых дней.
+            {tr(
+              "3. Enter both keys in Wave. The server will request daily SPY bars for the last 14 complete days to verify access.",
+            )}{" "}
           </p>
           <p className="hint">
-            Доступны сделки IEX и свечи от одной секунды. Опционные цепочки в
-            Wave загружаются через Schwab.
+            {tr(
+              "IEX trades and bars from one second are available. Use Schwab for option chains.",
+            )}{" "}
           </p>
         </div>
       </div>

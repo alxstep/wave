@@ -240,14 +240,14 @@ class DataService:
                 AND json_extract(request,'$.source')=? AND json_extract(request,'$.symbol')=?
                 AND json_extract(request,'$.kind')=? LIMIT 1""",ident[:3]).fetchone()
             if active:
-                raise ValueError("Дождитесь завершения или отмените активные задания для этого инструмента.")
+                raise ValueError("Wait for active jobs for this instrument to finish or cancel them.")
             files=db.execute("SELECT seq,path FROM files WHERE "+where,ident).fetchall()
             if not files or max(r["seq"] for r in files)!=spec.revision:
-                raise ValueError("Состав данных изменился. Обновите список и повторите удаление.")
+                raise ValueError("The data has changed. Refresh the list and try deleting again.")
             paths=[self.root/r["path"] for r in files]
             prefix=self.root/"market"/spec.source/spec.kind/instrument_id(spec.symbol)
             if any(p.resolve().parent!=prefix or p.suffix!=".parquet" for p in paths):
-                raise ValueError("Путь за пределами хранилища.")
+                raise ValueError("Path outside the data directory.")
             db.execute("DELETE FROM files WHERE "+where,ident)
             db.execute("DELETE FROM coverage WHERE source=? AND symbol=? AND frame=?",
                        (spec.source,spec.symbol,spec.frame))

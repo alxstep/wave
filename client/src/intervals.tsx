@@ -1,13 +1,14 @@
+import { tr } from "./i18n.ts";
 import { useState } from "react";
 import { set, useDesk, useAPI, fmt } from "./core";
 import { labelFrame, fast, ranges, units, hint, frameTime } from "./frames";
 import type { Bar } from "./market";
 export const groups: Record<string, string[]> = {
-  Сделки: ["1t", "10t", "50t", "100t", "500t", "1000t"],
-  Секунды: ["1s", "5s", "10s", "15s", "30s"],
-  Минуты: ["1m", "2m", "3m", "5m", "10m", "15m", "20m", "30m", "45m"],
-  Часы: ["1h", "2h", "3h", "4h", "6h", "8h", "12h"],
-  Календарь: ["1d", "2d", "3d", "1w", "2w", "1M", "3M", "6M", "1y"],
+  [tr("Trades")]: ["1t", "10t", "50t", "100t", "500t", "1000t"],
+  [tr("Seconds")]: ["1s", "5s", "10s", "15s", "30s"],
+  [tr("Minutes")]: ["1m", "2m", "3m", "5m", "10m", "15m", "20m", "30m", "45m"],
+  [tr("Hours")]: ["1h", "2h", "3h", "4h", "6h", "8h", "12h"],
+  [tr("Calendar")]: ["1d", "2d", "3d", "1w", "2w", "1M", "3M", "6M", "1y"],
 };
 const choices = Object.values(groups).flat();
 export function IntervalPicker({ src }: { src: string }) {
@@ -27,9 +28,9 @@ export function IntervalPicker({ src }: { src: string }) {
     <div className="intervals wide">
       <div className="interval-row">
         <label>
-          Интервал
+          {tr("Interval")}{" "}
           <select
-            aria-label="Интервал"
+            aria-label={tr("Interval")}
             value={custom ? "custom" : frame}
             onChange={(e) =>
               e.target.value === "custom"
@@ -42,18 +43,18 @@ export function IntervalPicker({ src }: { src: string }) {
                 {items.map((f) => (
                   <option key={f} disabled={!can(f)} value={f}>
                     {labelFrame(f)}
-                    {f === "1t" ? " · сделки" : ""}
+                    {f === "1t" ? tr(" · trades") : ""}
                   </option>
                 ))}
               </optgroup>
             ))}
-            <option value="custom">Свой интервал…</option>
+            <option value="custom">{tr("Custom interval…")}</option>
           </select>
         </label>
         {custom ? (
           <>
             <label>
-              Количество
+              {tr("Count")}{" "}
               <input
                 type="number"
                 required
@@ -69,9 +70,9 @@ export function IntervalPicker({ src }: { src: string }) {
               />
             </label>
             <label>
-              Единица
+              {tr("Unit")}{" "}
               <select
-                aria-label="Единица"
+                aria-label={tr("Unit")}
                 value={unit}
                 onChange={(e) =>
                   change(
@@ -94,26 +95,31 @@ export function IntervalPicker({ src }: { src: string }) {
       <div className="frame-info">
         {legacy ? (
           <strong className="loss">
-            Для новых интервалов запустите сервер 0.4.0 из комплекта v1.4. На
-            этом сервере доступны прежние интервалы.
+            {tr(
+              "Start the server included with Wave for additional intervals. This server supports only the original intervals.",
+            )}{" "}
           </strong>
         ) : (
           <span>{hint(frame, src)}</span>
         )}
         {src === "schwab" && (
           <span>
-            История тиков и секунд доступна через Alpaca IEX и демо сервера.
+            {tr(
+              "Tick and second history is available from Alpaca IEX and Server demo.",
+            )}{" "}
           </span>
         )}
         {source === "sim" && (
-          <span>При загрузке будет выбран источник «Демо сервера».</span>
+          <span>{tr("Loading will switch the source to Server demo.")}</span>
         )}
         {fast(frame) && span > 5 && (
           <strong>
-            Выбрано дней — {span}. Загрузка всех сделок за такой период может
-            занять много времени.{" "}
+            {tr("Days selected —")} {span}
+            {tr(
+              ". Loading all trades for this period may take a long time.",
+            )}{" "}
             <button type="button" onClick={() => set({ start: end })}>
-              Только последний день
+              {tr("Last day only")}{" "}
             </button>
           </strong>
         )}
@@ -131,16 +137,16 @@ export function TradeTape({ bars }: { bars: Bar[] }) {
   return (
     <div className="tape">
       <div className="row">
-        <strong>Лента сделок · UTC</strong>
+        <strong>{tr("Time and sales · UTC")}</strong>
         <div className="bar">
           <button disabled={!p} onClick={() => go(p - 1)}>
-            Новее
+            {tr("Newer")}{" "}
           </button>
           <span>
             {p + 1} / {last + 1}
           </span>
           <button disabled={p === last} onClick={() => go(p + 1)}>
-            Ранее
+            {tr("Older")}{" "}
           </button>
         </div>
       </div>
@@ -149,13 +155,13 @@ export function TradeTape({ bars }: { bars: Bar[] }) {
           <thead>
             <tr>
               {[
-                "Дата",
-                "Время",
-                "Цена",
-                "Объём",
-                "Биржа",
-                "ID сделки",
-                "Условия",
+                tr("Date"),
+                tr("Time"),
+                tr("Price"),
+                tr("Volume"),
+                tr("Exchange"),
+                tr("Trade ID"),
+                tr("Conditions"),
               ].map((v) => (
                 <th key={v}>{v}</th>
               ))}

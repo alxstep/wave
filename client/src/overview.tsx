@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { FrameSelect } from "./chartControls";
 import { intraday, fast, windowParams } from "./frames";
 import { useMemo } from "react";
@@ -45,7 +46,7 @@ export function QuickLoad() {
         location.hash = "market";
       }}
     >
-      Из сервера · {r.symbol} / {r.source}
+      {tr("From server ·")} {r.symbol} / {r.source}
     </button>
   );
 }
@@ -108,7 +109,7 @@ export function Overview() {
         <FrameSelect />
       </div>
       <Panel
-        title="Обзор списка наблюдения"
+        title={tr("Watchlist overview")}
         tools={
           <button
             disabled={!instruments.length}
@@ -126,19 +127,19 @@ export function Overview() {
               )
             }
           >
-            Экспорт CSV
+            {tr("Export CSV")}{" "}
           </button>
         }
       >
         <div className="metrics">
           <Metric
-            label="С данными"
+            label={tr("With data")}
             value={instruments.length + " / " + tickers.length}
           />
-          <Metric label="Рост за свечу" value={up} cls="gain" />
-          <Metric label="Снижение" value={down} cls="loss" />
+          <Metric label={tr("Gainers")} value={up} cls="gain" />
+          <Metric label={tr("Decliners")} value={down} cls="loss" />
           <Metric
-            label="Без изменений"
+            label={tr("Unchanged")}
             value={instruments.length - up - down}
           />
         </div>
@@ -166,12 +167,13 @@ export function Overview() {
           ))}
         </div>
         <p>
-          До 12 тикеров, по 250 последних записей в выбранном периоде. Изменение
-          от предыдущей свечи. Нажмите тикер для перехода к графику.
+          {tr(
+            "Up to 12 symbols and the latest 250 records per symbol in this period. Changes are relative to the previous bar. Select a symbol to open its chart.",
+          )}{" "}
         </p>
       </Panel>
       {dates.length > 1 && (
-        <Panel title="Сравнение доходности · %">
+        <Panel title={tr("Return comparison · %")}>
           <Plot
             series="market"
             x={dates.map((_, i) => i)}
@@ -195,23 +197,24 @@ export function Overview() {
             }))}
           />
           <p>
-            Пять лидеров за одну свечу. База сравнения — первое закрытие на
-            последних 250 общих отметках времени.
+            {tr(
+              "Top five by single-bar return. Returns start at the first close among the last 250 shared timestamps.",
+            )}{" "}
           </p>
         </Panel>
       )}
-      <Panel title="Инструменты">
+      <Panel title={tr("Instruments")}>
         {instruments.length ? (
           <div className="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Тикер</th>
-                  <th>Последняя свеча UTC</th>
-                  <th>Закрытие</th>
-                  <th>Динамика</th>
-                  <th>За окно</th>
-                  <th>Объём</th>
+                  <th>{tr("Symbol")}</th>
+                  <th>{tr("Last bar UTC")}</th>
+                  <th>{tr("Close")}</th>
+                  <th>{tr("Trend")}</th>
+                  <th>{tr("Window return")}</th>
+                  <th>{tr("Volume")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -233,7 +236,7 @@ export function Overview() {
             </table>
           </div>
         ) : (
-          empty("Добавьте тикеры на странице рынка и загрузите свечи.")
+          empty(tr("Add symbols in Market and load their bars."))
         )}
       </Panel>
     </div>

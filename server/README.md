@@ -1,14 +1,12 @@
-# Wave Server 0.4.0 · Linux
+# Wave market data server 0.4.0
 
-Локальная серверная часть опционного терминала. Первый этап включает сбор и хранение рыночных данных. Публичная версия Wave работает отдельно. В этой сборке нет доступа к торговым операциям и балансу брокерского счёта.
+The Linux server collects market data and manages the local catalog for the Wave client. It has no endpoints for broker balances or order submission. API messages and logs use English regardless of the browser language.
 
-## Быстрый старт
+## Running the server
 
-Из папки проекта запустите `./start.sh --demo`. Для запуска без новых демонстрационных заданий используйте `./start.sh`.
+From the server directory, run `bash start.sh`. Add `--demo` to queue synthetic examples. See [Linux setup](QUICKSTART.md) and [upgrading an existing installation](../QUICKSTART.md#upgrade-an-existing-installation). The API listens on 127.0.0.1 port 8765. [Swagger](http://127.0.0.1:8765/docs) loads external resources. The [OpenAPI schema](http://127.0.0.1:8765/openapi.json) is available locally.
 
-[Пошаговая инструкция для Linux](QUICKSTART.md) описывает установку, проверку API и подключение к удалённой машине по SSH. Адрес API — http://127.0.0.1:8765. Для интерфейса Swagger нужны внешние ресурсы. [Схема JSON](http://127.0.0.1:8765/openapi.json) работает локально.
-
-## Ручной запуск без скрипта
+For manual setup, use the following commands.
 
 ```bash
 python3.12 -m venv .venv
@@ -16,7 +14,7 @@ python3.12 -m venv .venv
 .venv/bin/python start.py --demo
 ```
 
-Во втором терминале из каталога проекта можно выполнить следующие проверки.
+Run these checks from the server directory in another terminal.
 
 ```bash
 .venv/bin/python -m pip check
@@ -24,11 +22,11 @@ python3.12 -m venv .venv
 .venv/bin/python examples/demo.py
 ```
 
-Автотесты используют временные каталоги и имитацию ответов поставщиков. Скрипт examples/demo.py обращается к работающему серверу и добавляет демонстрационные данные. Источник demo использует вымышленные цены и будние дни без учёта биржевых праздников.
+Unit tests use temporary directories and simulated provider responses. The example script adds synthetic data to the running server. Demo prices are fictional and assume weekdays without exchange holidays.
 
-## Загрузка данных
+## Submit a job
 
-В Swagger выберите POST /v1/jobs, нажмите Try it out, вставьте один из примеров и нажмите Execute.
+In Swagger, open POST /v1/jobs, choose Try it out and submit one of the following JSON bodies.
 
 ```json
 {"source":"demo","symbol":"SPY","kind":"bars","frame":"1d","start":"2025-03-03","end":"2025-03-14"}
@@ -42,70 +40,68 @@ python3.12 -m venv .venv
 {"source":"schwab","symbol":"SPY","kind":"chain","repeat_seconds":300}
 ```
 
-Даты включают оба края диапазона по Нью-Йорку. Сервер делит историю на интервалы по одному дню для сделок, до 5 дней для минутных и до 365 дней для дневных свечей. Поставщик может ограничить глубину истории. Ответ 202 означает постановку в очередь. При отсутствии пригодных строк разовый запрос получает статус no_data. GET /v1/jobs/{id} показывает состояние, число обработанных интервалов chunks, полученных строк fetched, добавленных версий added и пропущенных строк skipped. Неизменённые свечи не увеличивают added. При пустом ответе проверьте период и источник. Статус done не доказывает полноту покрытия.
+Date bounds are inclusive in New York time. Jobs request up to one day of trades, five days of intraday bars or 365 days of daily bars per chunk. Providers may limit historical coverage. HTTP 202 means the job was queued. A one-time request without usable results returns no_data. Completion alone does not establish full coverage.
 
-Параметр repeat_seconds запускает сбор снимков через заданное время после успешного завершения предыдущего запуска, включая нерабочие часы. Уберите его для разового запроса. DELETE /v1/jobs/{id} останавливает расписание. Текущая запись может завершиться. После исчерпания повторов при ошибке создайте новое задание. При перезапуске сервера незаконченная загрузка выполняется с начала с проверкой уже записанных свечей.
+GET /v1/jobs/{id} returns the job state, chunks, fetched source records, added revisions, skipped rows, local_days covered by existing data and output_count for the requested interval. Identical bars do not increase added. If the result is empty, check symbol, dates and provider.
 
-### Доступ к поставщикам
+The repeat_seconds setting schedules another snapshot after the previous run succeeds, including outside market hours. Omit it for a single run. DELETE /v1/jobs/{id} cancels a job or schedule. An in-flight write may finish. Submit a new job after a final failure. On restart the worker recovers unfinished jobs, checks existing coverage and deduplicates records.
 
-Для Schwab откройте [Настройки клиента](http://127.0.0.1:8770/#settings). Для Alpaca откройте [форму подключения](http://127.0.0.1:8770/#settings/alpaca). Поддерживаются также ключи из окружения. В файлы проекта, параметры URL и тело задания их помещать не нужно. Проверка GET /v1/providers показывает состояние конфигурации. Действительность ключей можно установить только реальным запросом.
+## Data providers
 
-| Источник | Переменные | Доступные запросы |
+Configure [Schwab](../SCHWAB.md) or [Alpaca](../ALPACA.md) under [Data providers](http://127.0.0.1:8770/#settings/providers). Keep credentials out of code, URLs and job requests. GET /v1/providers reports configuration. Verify access with a provider request in Settings.
+
+| Source | Credentials | Data |
 |---|---|---|
-| demo | Нет | Учебные сделки, свечи и снимки опционов для фиксированного списка символов |
-| schwab | OAuth из интерфейса или временный токен | Минутные и дневные свечи акций и ETF, текущая цепочка с параметром strikeCount=20 |
-| alpaca | Профиль в интерфейсе или APCA_API_KEY_ID, APCA_API_SECRET_KEY | Сделки, минутные и дневные свечи с площадки IEX без поправок на корпоративные действия |
+| demo | None | Synthetic trades, bars and option snapshots for a fixed symbol set |
+| schwab | OAuth profile or temporary token | Stock and ETF minute and daily bars, current option chain with strikeCount=20 |
+| alpaca | Profile or APCA_API_KEY_ID and APCA_API_SECRET_KEY | IEX trades and unadjusted minute and daily bars for stocks and ETFs |
 
-[Подключение Schwab](../SCHWAB.md) использует OAuth и обновление при запросе данных. По желанию пользователя сервер сохраняет профиль в зашифрованном файле. При перезапуске сервер читает профиль автоматически. Переменная SCHWAB_ACCESS_TOKEN поддерживается для совместимости, когда нет сохранённого профиля. Поставщики проверены на тестовых ответах. Сверьте данные с вашим тарифом перед использованием. История опционных снимков накапливается с момента запуска сбора. Загрузки архивных опционов за прошлые годы пока нет.
+Schwab refreshes OAuth credentials on demand. Encrypted profiles reopen under the same Linux user. SCHWAB_ACCESS_TOKEN is supported when no saved profile exists. The adapters are tested against simulated responses. Actual availability depends on the provider and account. Wave accumulates option snapshots from the start of collection. It does not import historical option chains from earlier years.
 
-[Schwab Developer Portal](https://developer.schwab.com/products/trader-api--individual) · [Alpaca Historical Bars](https://docs.alpaca.markets/us/reference/stockbars)
+[Schwab Developer Portal](https://developer.schwab.com/products/trader-api--individual) · [Alpaca Historical Bars](https://docs.alpaca.markets/us/reference/stockbars) · [Alpaca Trades](https://docs.alpaca.markets/us/reference/stocktrades-1)
 
-## Чтение и контроль качества
+## Reading data
 
-| Метод и путь | Назначение |
+| Endpoint | Purpose |
 |---|---|
-| POST /v1/instruments | Регистрация через JSON с полем symbol |
-| GET /v1/instruments | Фильтры symbol, kind=equity или option, limit и offset |
-| GET /v1/bars | Параметры source, symbol, frame, start, end и при необходимости as_of, limit, offset |
-| GET /v1/chain | Последний снимок по source и symbol, опционально as_of |
-| GET /v1/gaps | До 1000 возможных разрывов внутри минутной сессии по source, symbol, start, end |
-| GET /v1/events | До 100 событий с seq больше after |
-| WS /v1/events/ws?after=0 | События очереди и публикации, повторное подключение по последнему seq |
+| POST /v1/instruments | Register a symbol using a JSON body |
+| GET /v1/instruments | Filter by symbol, kind (equity or option), limit and offset |
+| GET /v1/bars | Supply source, symbol, frame, start and end. Optional as_of, limit, offset and tail |
+| GET /v1/chain | Latest snapshot for source and symbol, optionally as_of |
+| GET /v1/gaps | Up to 1,000 possible gaps between observed minute bars |
+| GET /v1/events | Up to 100 events after the supplied sequence number |
+| WS /v1/events/ws?after=0 | Subscribe to queue and publication events. Resume from the last seq |
 
-События WebSocket сообщают о доступности новой партии. Цены читаются по HTTP. Пропуски ищутся между наблюдаемыми свечами в пределах 09:30–16:00 по Нью-Йорку. Полностью отсутствующие дни и пропуски по краям сессии не определяются. Пауза торгов или отсутствие сделок тоже могут давать разрыв.
+WebSocket events announce new batches. Read prices over HTTP. Gap detection checks observed minute bars between 09:30 and 16:00 New York time. It cannot detect entirely absent days or gaps at session boundaries. Halts and intervals with no trades may also produce gaps.
 
-У свечи event_at обозначает начало интервала, available_at оценивает его окончание (для дневной свечи консервативно взята следующая местная полночь), received_at фиксирует локальное получение. Незакрытые интервалы пропускаются. В запросе as_of указывается время с часовым поясом, например 2026-12-01T12:00:00Z. Выборка учитывает только локально полученные к этому моменту версии. Для истории, впервые импортированной сегодня, вчерашний as_of вернёт пустой список. Восстановить исходные версии поставщика задним числом невозможно.
+For bars, event_at marks the start, available_at estimates the close and received_at records local receipt. Daily bars use the next local midnight as availability time. Open periods are excluded. A timezone-aware as_of such as `2026-12-01T12:00:00Z` selects only revisions already received by that time. Data first imported today will not appear in a query as of yesterday. Earlier provider revisions cannot be reconstructed.
 
-У опционов quality отражает качество при получении. Отметки incomplete, crossed, unknown_time, clock_skew и stale указывают на отсутствующую сторону, пересечённую котировку, отсутствие времени, расхождение часов или возраст свыше 300 секунд. При чтении старого снимка проверьте время отдельно. Скорректированные контракты помечены adjusted по доступным признакам. Полная история корпоративных действий ещё не реализована.
+Option quality applies at capture. Flags include incomplete, crossed, unknown_time, clock_skew and stale for quotes older than 300 seconds. Check snapshot time separately when reading historical data. The adjusted flag uses available contract indicators. Complete corporate action history is not available.
 
-## Эксплуатация
+## Intervals and paging
 
-Сервер рассчитан на один компьютер. Он слушает 127.0.0.1 и отклоняет чужой Origin. Все локальные процессы могут вызывать API. Не открывайте порт наружу. Интеграция с опубликованным интерфейсом требует отдельного решения по авторизации и размещению.
+Use kind=bars with the same case-sensitive frame in jobs and GET /v1/bars. GET /v1/providers lists presets under supports and custom limits under intervals.
 
-Данные хранятся в ~/.local/share/wave/data. Для изменения пути задайте WAVE_DATA. До первого запуска прочитайте [инструкцию переноса](../QUICKSTART.md). Остановите сервер перед резервным копированием. Копируйте весь каталог данных и отдельно сохраняйте ~/.config/wave/profiles.key.
-
-## Интервалы в версии 0.4.0
-
-Запросы POST /v1/jobs используют kind=bars. Параметр frame одинаков для задания и чтения через GET /v1/bars. GET /v1/providers возвращает готовые интервалы supports и пределы для произвольных значений intervals. Регистр важен.
-
-| Пример | Диапазон | Источник расчёта |
+| Example | Range | Input |
 |---|---|---|
-| 1t, 100t | 1–100000 сделок | Alpaca IEX либо синтетические сделки демо |
-| 5s | 1–59 секунд | Сделки |
-| 15m | 1–59 минут | Alpaca напрямую, Schwab напрямую для 1, 5, 10, 15, 30 минут. Остальные варианты строятся из минутных свечей |
-| 4h | 1–24 часа | Минутные свечи внутри сегмента сессии |
-| 1d, 1w, 1M, 3M, 1y | 1–365 дней, 1–52 недели, 1–12 месяцев, 1–10 лет | Дневные свечи |
+| 1t, 100t | 1–100,000 trades | Alpaca IEX or synthetic trades |
+| 5s | 1–59 seconds | Individual trades |
+| 15m | 1–59 minutes | Alpaca native bars or Schwab 1, 5, 10, 15 and 30 minute bars. Other intervals use compatible shorter bars |
+| 4h | 1–24 hours | Compatible intraday bars within the session segment |
+| 1d, 1w, 1M, 3M, 1y | 1–365 days, 1–52 weeks, 1–12 months, 1–10 years | Daily bars |
 
-В очередь записывается выбранный интервал, а в Parquet сохраняется исходный ряд. Поле base_frames перечисляет использованные в ответе исходные интервалы. При нескольких интервалах base_frame равно null. Поля fetched и added относятся к исходным записям. output_count показывает число точек выбранного интервала за запрошенный период. Тики используют отдельную схему с идентификатором, биржей и дополнительными наносекундами. Пересекающиеся загрузки различают сделки по времени, бирже и ID. При равных метках порядок детерминирован по бирже и ID. В реальных данных возможны корректировки со стороны поставщика.
+Jobs retain the selected interval. Parquet holds source series. The response lists actual inputs in base_frames. With multiple input intervals, base_frame is null. Ticks retain exchange, trade ID and nanosecond precision. Overlapping downloads distinguish trades by timestamp, exchange and ID. Ties use exchange and ID for deterministic ordering. Provider corrections remain possible.
 
-Время торговых дней задаётся по Нью-Йорку. Для производных внутридневных свечей разделены интервалы до 09:30, с 09:30 до 16:00 и после 16:00. Полного календаря праздников и ранних закрытий нет. Для групп по N сделок каждый день начинается заново. Неполный остаток не публикуется. Периоды без сделок не заполняются. При неполном покрытии края календарных групп могут содержать часть периода. Секундные свечи строятся по всем полученным сделкам IEX и могут отличаться от свечей по правилам поставщика.
+Intraday aggregation separates periods before 09:30, from 09:30 to 16:00 and after 16:00 New York time. There is no full holiday or early closing calendar. Trade groups restart each day. Incomplete groups and empty intervals are skipped. Calendar groups at either end can be partial. Second bars use all received IEX trades and can differ from provider aggregation.
 
-Для последних 150 точек задайте tail=true и limit=150. Для следующей порции добавьте offset=150 и передайте полученную метку snapshot как as_of. Внутри каждой порции время возрастает. Предельное число строк одного ответа API не ограничивает размер истории на диске. Сервер 0.4.0 читает прежние дневные и минутные файлы после автоматического обновления каталога. Перед обновлением сделайте резервную копию и остановите старый сервер. Не подключайте старый сервер к очереди с заданиями новой версии.
+For the latest 150 rows use tail=true and limit=150. For the next page add offset=150 and pass the snapshot timestamp as as_of. Rows within each page are chronological. A response limit does not cap stored history.
 
-[Сделки Alpaca](https://docs.alpaca.markets/us/reference/stocktrades-1) · [Свечи Alpaca](https://docs.alpaca.markets/us/reference/stockbars)
+## Local history and maintenance
 
-## Управление локальной историей
+GET /v1/storage returns the directory, date ranges and revisions. POST /v1/storage/delete from the local UI requires source, symbol, kind, frame and revision from one inventory row and the X-Volna-UI header set to 1. This removes all dates and revisions for that series. Active jobs or a changed revision block deletion.
 
-GET /v1/storage возвращает каталог, границы дат и ревизии. POST /v1/storage/delete из локального интерфейса принимает source, symbol, kind, frame и revision одной строки. Требуется заголовок X-Volna-UI со значением 1. Удаление охватывает весь этот ряд и его ревизии. Активное задание или изменение ревизии блокирует удаление.
+Completed compatible history is reused for the same provider and symbol. Partial coverage triggers requests for missing dates. The server imports coverage from successful legacy jobs. Unfinished jobs, the current New York date and new snapshots may need fresh requests.
 
-Запрос за уже покрытый диапазон выполняется без вызова поставщика. Для смешанного покрытия вычисляются пропущенные даты. Сведения о покрытии переносятся из успешно завершённых заданий. Для незавершённых загрузок, сегодняшней даты и снимков опционов возможен повторный запрос.
+The default storage directory is `~/.local/share/wave/data`. See [storage and credentials](../QUICKSTART.md#storage-and-credentials) for overrides and backups. Stop the server before copying the whole directory. Store profiles.key separately. SQLite tracks jobs, events, instruments and published files. DuckDB reads only registered Parquet files. Revisions and events accumulate over time. Monitor disk usage. Do not attach an older server to a newer job queue.
+
+The service accepts local connections and rejects foreign origins. Other local processes can use the API. Do not expose it publicly.

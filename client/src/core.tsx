@@ -1,3 +1,4 @@
+import { tr, locale, message } from "./i18n.ts";
 import type { Indicator } from "./analysis";
 import { useEffect, useState, type ReactNode } from "react";
 import { create } from "zustand";
@@ -12,7 +13,7 @@ export const client = new QueryClient({
 export const fmt = (x?: number | null, n = 2) =>
   x == null || !Number.isFinite(x)
     ? "—"
-    : x.toLocaleString("en-US", {
+    : x.toLocaleString(locale, {
         minimumFractionDigits: n,
         maximumFractionDigits: n,
       });
@@ -21,23 +22,23 @@ export const tone = (x: number) => (x > 0 ? "gain" : x < 0 ? "loss" : "");
 export const day = (offset = 0) =>
   new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 export const date = (x: string) =>
-  new Date(x).toLocaleDateString("ru", {
+  new Date(x).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "2-digit",
     timeZone: "UTC",
   });
 export const sources: Record<string, string> = {
-  sim: "Тренажёр",
-  demo: "Демо сервера",
+  sim: tr("Simulator"),
+  demo: tr("Server demo"),
   schwab: "Schwab",
   alpaca: "Alpaca IEX",
 };
 export const initial = {
   dark: false,
   compact: false,
-  workspace: "Основное",
-  spaces: ["Основное", "Анализ"],
+  workspace: "Main",
+  spaces: ["Main", "Analysis"],
   orders: {} as Record<string, string[]>,
   widths: {} as Record<string, number>,
   symbol: "SPY",
@@ -76,13 +77,13 @@ export const trainingSymbol = (s: string) => Object.hasOwn(demoPrices, s);
 export function ticker(s: string) {
   const symbol = s.trim().toUpperCase();
   if (!/^[A-Z0-9$][A-Z0-9.$_-]{0,23}$/.test(symbol))
-    return notify("Проверьте тикер");
+    return notify(tr("Check the symbol"));
   const source = useDesk.getState().source;
   if ((source === "demo" || source === "sim") && !trainingSymbol(symbol)) {
     set({ symbol });
     return notify(
       symbol +
-        " отсутствует в учебном списке. Выберите поставщика для реальных данных.",
+        tr(" is not in the simulator. Select a provider for real market data."),
     );
   }
   set((d) => ({
@@ -109,7 +110,7 @@ export async function api(
     throw Error(
       Array.isArray(data.detail)
         ? data.detail.map((e: any) => e.msg).join(" · ")
-        : data.detail || r.statusText,
+        : message(data.detail) || r.statusText,
     );
   return data;
 }
@@ -188,7 +189,7 @@ export function Panel({
           {tools}
           <button
             className="icon expand"
-            title={big ? "Свернуть" : "Развернуть"}
+            title={big ? tr("Collapse") : tr("Expand")}
             onClick={() => toggle(!big)}
           >
             {big ? <Minimize2 /> : <Maximize2 />}
@@ -239,7 +240,7 @@ export function Grid({
           <span
             draggable
             className="grip"
-            title="Перетащите панель"
+            title={tr("Drag panel")}
             onDragStart={(e) => e.dataTransfer.setData("text/plain", item)}
           >
             <GripHorizontal size={15} />

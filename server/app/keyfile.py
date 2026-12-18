@@ -34,7 +34,7 @@ def machine_box(profile, salt=None):
         st=os.fstat(f.fileno())
         key=f.read(33)
     if st.st_uid!=os.getuid() or stat.S_IMODE(st.st_mode)&0o077 or len(key)!=32:
-        raise ProviderError("Проверьте владельца и права 600 у profiles.key.")
+        raise ProviderError("Check the owner of profiles.key and set permissions to 600.")
     sub=hmac.new(key,salt+profile.name.encode(),hashlib.sha256).digest()
     return salt,Fernet(base64.urlsafe_b64encode(sub))
 

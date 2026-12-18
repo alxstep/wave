@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { download } from "./export";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -37,21 +38,21 @@ export function Ticket({ m, legs }: { m: Market; legs: Leg[] }) {
     legs.some(
       ({ c }) => !c.event_at || Date.now() - Date.parse(c.event_at) > 300000,
     )
-      ? "Снимок старше пяти минут"
+      ? tr("Snapshot is over five minutes old")
       : validate(legs, fee, available.free, limit, halted);
   function submit() {
     if (error) return;
     if (
       !confirm(
-        "Учебная сделка " +
+        tr("Paper trade ") +
           m.symbol +
           " · " +
           legs
             .map((l) => l.n + " × " + l.c.right + " " + l.c.strike)
             .join(", ") +
-          " · риск " +
+          tr(" · risk ") +
           fmt(stats.loss) +
-          " USD. Открыть?",
+          tr(" USD. Open position?"),
       )
     )
       return;
@@ -71,17 +72,17 @@ export function Ticket({ m, legs }: { m: Market; legs: Leg[] }) {
   }
   return (
     <Panel
-      title="Учебная сделка"
+      title={tr("Paper trading")}
       tools={
         <button disabled={!!error} onClick={submit} className="primary">
-          Открыть в симуляторе
+          {tr("Open paper position")}{" "}
         </button>
       }
     >
       <p>
-        {error && <b className="loss">{error} · </b>}Доступно{" "}
-        {fmt(available.free)} $ · лимит {fmt(limit)} $ · только сохранённые
-        цены. У реального брокера заявка не создаётся.
+        {error && <b className="loss">{error} · </b>}
+        {tr("Available")} {fmt(available.free)} {tr("$ · limit")} {fmt(limit)}{" "}
+        {tr("$ · Saved prices only. No order will be sent to a broker.")}{" "}
       </p>
     </Panel>
   );
@@ -118,9 +119,7 @@ export function Portfolio() {
     local = open.filter((p) => p.symbol === m.symbol),
     { free, pnl, reserved } = equity(list, capital);
   const close = (p: Position, mark: { result: number; exit: number }) => {
-    if (
-      confirm("Зафиксировать учебный результат " + fmt(mark.result) + " USD?")
-    )
+    if (confirm(tr("Realize paper P&L of ") + fmt(mark.result) + " USD?"))
       account.setState({
         all: all.map((j) =>
           j.id === p.id
@@ -135,7 +134,7 @@ export function Portfolio() {
   return (
     <div className="stack">
       <Panel
-        title="Учебный счёт · USD"
+        title={tr("Paper account · USD")}
         tools={
           <>
             <button
@@ -152,49 +151,49 @@ export function Portfolio() {
                 )
               }
             >
-              Журнал CSV
+              {tr("Export log to CSV")}{" "}
             </button>
             <button
               className={halted ? "primary" : "danger"}
               onClick={() => account.setState({ halted: !halted })}
             >
-              {halted ? "Разрешить входы" : "Остановить входы"}
+              {halted ? tr("Enable entries") : tr("Pause entries")}
             </button>
           </>
         }
       >
         <div className="metrics">
-          <Metric label="Баланс" value={fmt(capital + pnl)} />
-          <Metric label="Закрытый P&L" value={fmt(pnl)} cls={tone(pnl)} />
-          <Metric label="Резерв риска" value={fmt(reserved)} />
+          <Metric label={tr("Balance")} value={fmt(capital + pnl)} />
+          <Metric label={tr("Realized P&L")} value={fmt(pnl)} cls={tone(pnl)} />
+          <Metric label={tr("Risk reserve")} value={fmt(reserved)} />
           <Metric
-            label="Свободно"
+            label={tr("Free capital")}
             value={fmt(free)}
             cls={free < 0 ? "loss" : ""}
           />
-          <Metric label="Открыто" value={open.length} />
+          <Metric label={tr("Open")} value={open.length} />
         </div>
         <div className="form padded">
           <Num
-            label="Стартовый капитал, $"
+            label={tr("Starting capital, $")}
             value={capital}
             min={1}
             update={(capital) => set({ capital })}
           />
           <Num
-            label="Лимит на позицию, $"
+            label={tr("Position limit, $")}
             value={limit}
             min={1}
             update={(limit) => set({ limit })}
           />
           <a className="btn primary" href="#strategy">
-            Собрать позицию
+            {tr("Build position")}{" "}
           </a>
         </div>
       </Panel>
       <Panel
-        title="Позиции и журнал"
-        tools={<small>Отдельный баланс для каждого источника</small>}
+        title={tr("Positions and trade log")}
+        tools={<small>{tr("Separate balance for each source")}</small>}
       >
         {list.length ? (
           <div className="scroll">
@@ -202,14 +201,14 @@ export function Portfolio() {
               <thead>
                 <tr>
                   {[
-                    "Тикер",
-                    "Открытие",
-                    "Экспирация",
-                    "Контракты",
-                    "Дебет $",
-                    "Риск $",
+                    tr("Symbol"),
+                    tr("Opened"),
+                    tr("Expiration"),
+                    tr("Contracts"),
+                    tr("Debit, $"),
+                    tr("Risk, $"),
                     "P&L $",
-                    "Статус",
+                    tr("Status"),
                   ].map((x) => (
                     <th key={x}>{x}</th>
                   ))}
@@ -253,17 +252,17 @@ export function Portfolio() {
                       <td className={tone(value || 0)}>{fmt(value)}</td>
                       <td>
                         {p.closed ? (
-                          "Закрыта"
+                          tr("Closed position")
                         ) : !active ? (
-                          "Выберите тикер"
+                          tr("Select a symbol")
                         ) : mark ? (
                           <button onClick={() => close(p, mark)}>
-                            {expired ? "Рассчитать" : "Закрыть"}
+                            {expired ? tr("Calculate") : tr("Close position")}
                           </button>
                         ) : expired ? (
-                          "Нужна цена"
+                          tr("Price required")
                         ) : (
-                          "Нет котировки"
+                          tr("No quote")
                         )}
                       </td>
                     </tr>
@@ -273,13 +272,13 @@ export function Portfolio() {
             </table>
           </div>
         ) : (
-          empty("Начните с конструктора стратегий.")
+          empty(tr("Start with the strategy builder."))
         )}
       </Panel>
       {local.some((p) => !days(p.legs[0].c.expiration)) && (
         <div className="padded">
           <Num
-            label="Цена расчёта истёкшего контракта, ввод вручную"
+            label={tr("Enter the settlement price for the expired contract")}
             value={settle}
             min={0}
             step={0.01}
@@ -288,13 +287,13 @@ export function Portfolio() {
         </div>
       )}
       {same.length > 0 && m.spot > 0 && (
-        <Panel title={m.symbol + " · P&L на " + date(exp)}>
+        <Panel title={m.symbol + tr(" · P&L at ") + date(exp)}>
           <Plot
             x={xx}
             marker={m.spot}
             sets={[
               {
-                title: "Позиции на эту дату",
+                title: tr("Positions on this date"),
                 values: xx.map((x) =>
                   same.reduce((a, p) => a + payoff(p.legs, x, p.fee), 0),
                 ),
@@ -305,11 +304,9 @@ export function Portfolio() {
         </Panel>
       )}
       <p>
-        Позиции хранятся в этом браузере. Ведите счёт в одной вкладке. Резерв
-        равен сумме максимальных убытков к экспирации. Это учебное правило, без
-        расчёта брокерской маржи. У выбранного тикера P&L рассчитан по
-        последнему снимку с обратной стороной спреда и комиссией выхода. После
-        истечения введите цену расчёта отдельно для нужной даты.
+        {tr(
+          "Positions are stored in this browser. Use one tab for the account. The simulator reserves the sum of maximum losses at expiration. It does not calculate broker margin. P&L for the selected symbol uses the opposite side of the latest spread and includes exit fees. After expiration, enter the settlement price for each date.",
+        )}{" "}
       </p>
     </div>
   );

@@ -1,9 +1,11 @@
+import { tr, message, jobState } from "./i18n.ts";
 // Only flag the cash index. ETF/ETN symbols and derivatives are distinct.
 export function unsupportedVix(source: string, symbol: string) {
   return source === "alpaca" && /^[\^$]?VIX$/i.test(symbol.trim());
 }
-export const vixNotice =
-  "Индекс VIX недоступен через Alpaca IEX. Для него нужны значения индекса Cboe.";
+export const vixNotice = tr(
+  "Alpaca IEX does not provide the VIX index. Use a Cboe index data feed.",
+);
 export function jobOutcome(job: {
   state: string;
   fetched: number;
@@ -20,16 +22,16 @@ export function jobOutcome(job: {
   return {
     warn: !!job.error || missing,
     status:
-      job.error ||
+      message(job.error) ||
       (missing
         ? unsupported
-          ? "VIX недоступен через IEX"
-          : "Нет данных за период"
+          ? tr("VIX unavailable on IEX")
+          : tr("No data for this period")
         : job.state === "removed"
-          ? "Удалено"
+          ? tr("Deleted")
           : job.state === "done" && !job.fetched && job.output_count
-            ? "Из базы"
-            : job.state),
+            ? tr("From storage")
+            : jobState(job.state)),
     unsupported,
   };
 }

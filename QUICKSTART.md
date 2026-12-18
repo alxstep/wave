@@ -1,56 +1,61 @@
-# Wave 1.4.0 · Быстрый старт на Linux
+# Wave 1.5.0 on Linux
 
-Клиент уже собран. Нужны Python 3.11 или новее с venv, Bash, unzip и доступ к PyPI для первого запуска. Проверено с Python 3.12. В Debian или Ubuntu при необходимости установите зависимости командой `sudo apt install python3 python3-venv unzip`.
+The release includes the browser build. To run it, install Python 3.11 or newer with venv, Bash and unzip. The tested Python version is 3.12. The first start requires access to PyPI. On Debian or Ubuntu, install missing packages with `sudo apt install python3 python3-venv unzip`.
 
-## Обновление с Volna
+## Upgrade an existing installation
 
-1. Остановите старые сервер и клиент через Ctrl+C. Сохраните резервную копию старой папки server/data целиком, включая скрытые файлы.
-2. Распакуйте архив рядом с каталогом Volna-v1.3.1. Сохраните старый каталог до проверки данных. Используйте того же пользователя Linux.
-3. При первом запуске Wave найдёт единственную базу в соседней папке Volna*/server/data и перенесёт её в постоянное хранилище. Исходная база сохранится. Сервер создаёт копию SQLite и отдельные имена для неизменяемых файлов Parquet через жёсткие ссылки на одном диске или копирование между дисками.
-4. Если старая база находится в другом месте или найдено несколько баз, **при первом запуске** вместо обычной команды сервера выполните `bash server/start.sh --import-data /полный/путь/к/server/data`. В папке должен находиться catalog.sqlite3. Повторный импорт поверх действующей базы заблокирован.
-5. В «Данные → Сохранённые данные» проверьте путь, тикеры и даты. Нажмите на тикер для открытия истории. Портфель и настройки клиента останутся в том же браузере при использовании прежнего адреса сайта.
+1. Stop the old server and client with Ctrl+C. Back up the entire data directory, including hidden files. Keep the previous installation until you verify the new one.
+2. Extract Wave into a new directory next to the previous release. Start both components as the same Linux user as before.
+3. **From Wave 1.4.0**, start normally with the same data path and environment variables. The existing database opens automatically. No import is needed.
+4. **From Volna**, Wave looks for a previous database on first launch, including adjacent directories matching `Volna*/server/data`. If it finds just one, it copies the SQLite catalog and links immutable Parquet files on the same filesystem or copies them across filesystems. The original installation remains available.
+5. If the database is elsewhere or several candidates are found, use `bash server/start.sh --import-data /absolute/path/to/server/data` **instead of the normal server command on first launch**. The source must contain catalog.sqlite3. Wave refuses to overwrite an existing database.
+6. Open **Data → Saved data**. Verify the path, symbols and dates. Select a symbol to see its history. Use the same browser and site address to keep previous workspace and portfolio settings.
 
-## Запуск
+## Launch
 
-В первом терминале выполните команды из каталога с архивом.
+From the folder containing the ZIP file, open a terminal and run the following commands. Skip extraction if you already unpacked the release.
 
 ```bash
-unzip Wave-v1.4.0.zip
-cd Wave-v1.4.0
+unzip Wave-v1.5.0.zip
+cd Wave-v1.5.0
 bash server/start.sh
 ```
 
-Скрипт создаст виртуальное окружение и установит зависимости из server/requirements.txt. Во втором терминале перейдите в распакованный каталог Wave-v1.4.0 и запустите клиент.
+The server creates a virtual environment and installs packages from server/requirements.txt. In a second terminal, change to the extracted Wave-v1.5.0 directory and start the client.
 
 ```bash
 bash start.sh
 ```
 
-Откройте [Wave](http://127.0.0.1:8770/) и при необходимости нажмите Ctrl+F5. Внизу должна отображаться версия 1.4.0. Для последующих запусков достаточно двух команд запуска. Для остановки нажмите Ctrl+C в обоих терминалах.
+Open [Wave](http://127.0.0.1:8770/). Check that the sidebar shows v1.5.0. Use Ctrl+F5 if the old build is cached. For subsequent starts, run the two launch commands again. Stop both processes with Ctrl+C.
 
-Для Linux на удалённой машине запустите обе части там. На своём компьютере выполните `ssh -N -L 8770:127.0.0.1:8770 user@host`, указав свою учётную запись и адрес. В браузере используйте тот же локальный адрес. Оставьте порты 8765 и 8770 закрытыми для внешних подключений.
+For a remote Linux host, run both processes on the host. From your own computer, run `ssh -N -L 8770:127.0.0.1:8770 user@host` with your own login and host. Keep the tunnel open and use the same browser address. Keep ports 8765 and 8770 private.
 
-## Где лежат данные и ключи
+## Change the interface language
 
-- Сервер использует `~/.local/share/wave/data` или `$XDG_DATA_HOME/wave/data`. При обновлении меняется только каталог программы.
-- Если задана переменная WAVE_DATA или прежняя VOLNA_DATA, сервер напрямую открывает указанный каталог без импорта. Используйте один и тот же абсолютный путь при каждом запуске. Для переноса в стандартный каталог перед импортом снимите обе переменные командой `unset WAVE_DATA VOLNA_DATA`.
-- В настройках выберите [Alpaca IEX](ALPACA.md) или [Schwab](SCHWAB.md). Чтобы сохранить доступ после перезапуска, поставьте отметку в форме. Wave зашифрует профиль в каталоге данных. Ключ хранится отдельно в `~/.config/wave/profiles.key` либо `$XDG_CONFIG_HOME/wave/profiles.key` с правами 600. Доступ к учётной записи Linux и обоим файлам даёт доступ к сохранённым ключам.
-- Для переноса зашифрованного профиля Volna введите старую фразу один раз. Если фраза потеряна, удалите профиль в настройках и подключите поставщика заново. История котировок сохраняется.
-- Для резервной копии остановите сервер, скопируйте каталог данных целиком и отдельно сохраните profiles.key в защищённом месте. Запуск двух серверов с одной базой не поддерживается.
+English is the default even if your browser uses a different language. Open **Settings → Interface → Language** and choose English or Russian. The page automatically reloads at the same settings screen. This preference applies to the current browser and site address. Changing it leaves price history, credentials, custom workspace names and paper positions intact. Server logs, API messages and documentation stay in English.
 
-## Работа с графиком
+## Storage and credentials
 
-1. В «Данных» укажите поставщика, тикер, даты и интервал. Для проверки без ключей выберите «Демо сервера», SPY, 3–4 марта 2025 года и 1 минуту. Нажмите «Загрузить». На демо получится 780 минутных свечей.
-2. Нажмите SPY в таблице. На «Рынке» выберите 15 минут или 1 час. Получится 52 или 14 свечей. Для переключения используются локальные записи. Задание на недостающие данные создаётся в разделе «Данные».
-3. Список «Свечи» задаёт число видимых точек. Начальное окно содержит 90 свечей. Тяните график вправо для более ранних дат и влево для более новых. На первой и последней доступных свечах движение останавливается. История подгружается частями. «Все» явно запрашивает весь выбранный период и может потребовать много памяти на тиках. CSV экспортирует загруженное окно.
-4. Откройте «Индикаторы». Выберите вид, период и цвет. Пустое поле применит значение по умолчанию. Доступны SMA 20, EMA 50, VWMA 20, полосы Боллинджера 20, канал Дончиана 20, RSI 14 и горизонтальные уровни. Можно добавить несколько копий и отредактировать их.
-5. В очереди «Получено» и «Добавлено» относятся к исходным записям. Отдельно указано число точек результата. При повторе используются завершённые загрузки совместимых интервалов того же источника. Текущий день по Нью-Йорку, незавершённые загрузки и новые снимки опционов могут запрашиваться снова. Дневные и календарные свечи берутся из дневных данных.
-6. В разделе «Сохранённые данные» удаление после подтверждения охватывает весь выбранный исходный ряд, включая его ревизии за все даты. Графики, рассчитанные по этому ряду, могут стать недоступны. Активное или запланированное задание для этого инструмента и вида данных сначала нужно завершить или отменить.
+- The default directory is `~/.local/share/wave/data` or `$XDG_DATA_HOME/wave/data`. New installations reuse this directory.
+- WAVE_DATA or the legacy VOLNA_DATA opens the specified directory directly. Use the same absolute path each time. To import into the standard location, run `unset WAVE_DATA VOLNA_DATA` before the first import.
+- In Settings, choose [Alpaca IEX](ALPACA.md) or [Schwab](SCHWAB.md). Enable encrypted storage to reconnect after restart. Wave stores the encrypted profile in the data directory and the key separately in `~/.config/wave/profiles.key` or `$XDG_CONFIG_HOME/wave/profiles.key` with mode 600. Anyone with access to both files under your Linux account can access the credentials.
+- Migrating a password-protected Volna profile requires its previous passphrase once. If lost, remove the profile and connect again. Quote history remains intact.
+- Stop the server before backing up the entire data directory. Store profiles.key separately in a protected location. Do not run two servers against one database.
 
-## Границы версии
+## Try a chart without API keys
 
-- Тренажёр работает на дневных и более крупных интервалах. Для внутридневной проверки служит «Демо сервера». В графиках по датам публикаций и в дневной модели интервал задан исходными данными. Для графиков по страйкам таймфрейм не применяется.
-- WebSocket уведомляет об изменении партий. Котировки читаются из сохранённых данных. Тикового потока и отправки реальных заявок нет. Время свечей и снимка проверяйте отдельно. Показатели могут относиться к разным моментам. Для бумажного входа в Schwab блокируются котировки старше пяти минут.
-- Аналитика и симуляция выполняются в браузере. Учебный портфель и настройки привязаны к одному браузеру и адресу, без синхронизации вкладок и устройств. Если открыта позиция, для переоценки нужен этот же инструмент и источник. Не используйте несколько вкладок для одновременной записи.
-- История опционных премий для бэктеста моделируется. Условный год содержит 365 дней, условное время экспирации 20:00 UTC. Модель не учитывает досрочное исполнение, брокерскую маржу и корпоративные события. Цены базового актива не корректируются автоматически. Отчёты о позициях участников загружаются по шаблону CSV.
-- Приложение не содержит ключей поставщиков. Клиент не загружает исполняемые библиотеки из CDN. Для разработки используйте npm test в папке client. Тесты интерфейса описаны в TESTING.md.
+1. In **Data**, select Server demo, SPY, March 3–4, 2025 and 1 min. Choose **Load**. The two synthetic sessions contain 780 one-minute bars.
+2. Select SPY in the table. In **Market**, choose 15 min or 1 hr. The server builds 52 or 14 bars from local history. Use Data to request missing dates.
+3. Choose **30**, **90**, **180** or **All** in the Bars menu. The default view shows up to 90 bars. Drag right for older prices and left for newer prices. Panning stops at either edge of the available history. Wave fetches history in pages. All requests the whole selected period and can use substantial memory for tick data. CSV exports the loaded window.
+4. In **Indicators**, choose a tool, period and color. Blank periods use defaults of 20 bars for SMA, VWMA, Bollinger Bands and Donchian channels, 50 for EMA and 14 for RSI. A blank horizontal line price uses the latest close. Add, edit or remove multiple instances.
+5. In the queue, Received and Added count source records. Result counts points in the requested interval. Compatible completed history is reused for the same source. The current New York day, incomplete downloads and fresh option snapshots may be requested again. Calendar intervals use daily bars.
+6. In **Saved data**, deleting a source series removes all dates and revisions for that series after confirmation. Charts that rely on it may lose data. Finish or cancel active jobs for the same symbol, source and data type first.
+
+## Limitations
+
+- Simulator uses daily and larger intervals. Select Server demo for intraday examples. Publication dates, daily model results and strike charts use their own axes.
+- The WebSocket reports new batches. Prices come from stored data. There is no live tick stream or broker order routing. Check bar and option timestamps independently. Schwab paper entries reject quotes older than five minutes.
+- Analysis, preferences and paper accounts are local to the browser. Use one tab for portfolio changes. Revaluation needs the same instrument and source.
+- Historical option premiums are modeled using a 365-day year and assumed expiration at 20:00 UTC. Early exercise, broker margin and automatic corporate action adjustments are excluded. Import positioning reports using the CSV template.
+- The archive contains no provider credentials. Client scripts load locally. See [Testing](TESTING.md) for development and verification.

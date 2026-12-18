@@ -98,7 +98,7 @@ def respond(pipe, session, alpaca=None):
                 except ProviderError as exc:
                     pipe.send((False, str(exc)))
                 except Exception:
-                    pipe.send((False, "Ошибка получения ключей. Проверьте подключение."))
+                    pipe.send((False, "Could not retrieve credentials. Check the connection."))
         except (EOFError, OSError):
             return
 

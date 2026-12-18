@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { Ticket } from "./paper";
 import { useState } from "react";
 import { create } from "zustand";
@@ -89,12 +90,13 @@ export function Strategy() {
     key === d.key && validDates.includes(d.exp) ? d.exp : validDates[0];
   if (!m.spot || !exp || !days(exp))
     return empty(
-      "Нужны свечи и неистёкшая цепочка. Проверьте период и источник данных.",
+      tr(
+        "Bars and an unexpired option chain are required. Check the date range and source.",
+      ),
     );
   const chain = m.chain.filter((c) => c.expiration === exp && usable(c)),
     ks = [...new Set(chain.map((c) => c.strike))].sort((a, b) => a - b);
-  if (!ks.length)
-    return empty("Нет стандартных двусторонних котировок с отметкой ok.");
+  if (!ks.length) return empty(tr("No standard two-sided quotes marked ok."));
   const atm = ks.reduce(
     (j, k, i) => (Math.abs(k - m.spot) < Math.abs(ks[j] - m.spot) ? i : j),
     0,
@@ -165,7 +167,7 @@ export function Strategy() {
         tools={
           <>
             <select
-              aria-label="Экспирация"
+              aria-label={tr("Expiration")}
               value={exp}
               onChange={(e) => {
                 draft.setState({ key, legs: [], exp: e.target.value });
@@ -178,7 +180,7 @@ export function Strategy() {
                 </option>
               ))}
             </select>
-            <button onClick={() => update([])}>Очистить</button>
+            <button onClick={() => update([])}>{tr("Clear")}</button>
           </>
         }
       >
@@ -198,10 +200,10 @@ export function Strategy() {
             <thead>
               <tr>
                 {[
-                  "Сторона",
-                  "Контракт",
-                  "Кол-во",
-                  "Цена",
+                  tr("Side"),
+                  tr("Contract"),
+                  tr("Qty"),
+                  tr("Price"),
                   "IV",
                   ...greeksNames,
                   "",
@@ -218,7 +220,7 @@ export function Strategy() {
                   <tr key={i}>
                     <td>
                       <button className={tone(n)} onClick={() => edit(c, -n)}>
-                        {n > 0 ? "Купить" : "Продать"}
+                        {n > 0 ? tr("Buy") : tr("Sell")}
                       </button>
                     </td>
                     <td>
@@ -240,7 +242,7 @@ export function Strategy() {
                     </td>
                     <td>
                       <input
-                        aria-label="Количество"
+                        aria-label={tr("Count")}
                         style={{ width: 72 }}
                         type="number"
                         min={1}
@@ -286,11 +288,11 @@ export function Strategy() {
               ])
             }
           >
-            <Plus /> Добавить ногу
+            <Plus /> {tr("Add leg")}{" "}
           </button>
           <div className="right" />
           <small>
-            Вход по Ask / Bid · {Math.ceil(life)} дн. ·{" "}
+            {tr("Entry at ask / bid ·")} {Math.ceil(life)} {tr("days ·")}{" "}
             {date(m.latest!.event_at)} → {date(exp)}
           </small>
         </div>
@@ -298,30 +300,30 @@ export function Strategy() {
       {legs.length > 0 && (
         <>
           <Panel
-            title="Профиль позиции"
-            tools={<small>При экспирации · USD</small>}
+            title={tr("Position profile")}
+            tools={<small>{tr("At expiration · USD")}</small>}
           >
             <div className="metrics">
               <Metric
-                label={stats.cost >= 0 ? "Дебет" : "Кредит"}
+                label={stats.cost >= 0 ? tr("Debit") : tr("Credit")}
                 value={dollars(Math.abs(stats.cost))}
               />
               <Metric
-                label="Макс. прибыль"
+                label={tr("Max profit")}
                 cls="gain"
                 value={dollars(stats.profit)}
               />
               <Metric
-                label="Макс. убыток"
+                label={tr("Max loss")}
                 cls="loss"
                 value={dollars(stats.loss)}
               />
               <Metric
-                label="Безубыточность"
+                label={tr("Break-even")}
                 value={stats.roots.map((v) => fmt(v)).join(" / ") || "—"}
               />
               <Metric
-                label="Сценарий P&L"
+                label={tr("Scenario P&L")}
                 value={valid ? dollars(theo(spot * (1 + delta / 100))) : "—"}
               />
             </div>
@@ -330,14 +332,14 @@ export function Strategy() {
               marker={spot * (1 + delta / 100)}
               sets={[
                 {
-                  title: "Экспирация",
+                  title: tr("Expiration"),
                   values: x.map((v) => payoff(legs, v, fee)),
                   color: "var(--accent)",
                 },
                 ...(valid
                   ? [
                       {
-                        title: "Сценарий",
+                        title: tr("Scenario"),
                         values: x.map(theo),
                         color: "var(--up)",
                       },
@@ -347,28 +349,28 @@ export function Strategy() {
             />
             <div className="form padded">
               <Num
-                label="Сдвиг цены, %"
+                label={tr("Price change, %")}
                 value={delta}
                 min={-30}
                 max={30}
                 update={bump}
               />
               <Num
-                label="Сдвиг IV, п.п."
+                label={tr("IV change, pp")}
                 value={shift}
                 min={-80}
                 max={200}
                 update={shock}
               />
               <Num
-                label="Прошло дней"
+                label={tr("Days elapsed")}
                 value={elapsed}
                 min={0}
                 max={Math.ceil(life)}
                 update={tick}
               />
               <Num
-                label="Ставка, %"
+                label={tr("Interest rate, %")}
                 step={0.01}
                 value={rate}
                 min={-10}
@@ -376,7 +378,7 @@ export function Strategy() {
                 update={(rate) => set({ rate })}
               />
               <Num
-                label="Дивиденды, %"
+                label={tr("Dividend yield, %")}
                 step={0.01}
                 value={div}
                 min={0}
@@ -384,7 +386,7 @@ export function Strategy() {
                 update={(div) => set({ div })}
               />
               <Num
-                label="Вход, $ / контракт"
+                label={tr("Entry fee, $ / contract")}
                 value={fee}
                 step={0.01}
                 min={0}
@@ -394,7 +396,7 @@ export function Strategy() {
             </div>
           </Panel>
           {valid && (
-            <Panel title="Суммарная чувствительность">
+            <Panel title={tr("Net Greeks")}>
               <div className="metrics">
                 {greeksNames.map((g) => (
                   <Metric
@@ -416,10 +418,9 @@ export function Strategy() {
         </>
       )}
       <p>
-        Европейская модель Блэка — Шоулза, непрерывные дивиденды. IV по середине
-        спреда. Прочерк означает, что решения нет. Theta за день, vega и rho за
-        1 п.п. Цена актива взята из последней выбранной свечи. Время снимка
-        может отличаться. Раннее исполнение и комиссия выхода не учитываются.
+        {tr(
+          "European Black–Scholes model with continuous dividends. IV uses the midpoint of the spread. A dash indicates no solution. Theta is per day. Vega and rho are per percentage point. The underlying price uses the last selected close. The snapshot time may differ. Early exercise and exit fees are excluded.",
+        )}{" "}
       </p>
     </div>
   );

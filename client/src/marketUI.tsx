@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n.ts";
 import { lines } from "./analysis";
 import { Storage } from "./storage";
 import {
@@ -100,7 +101,7 @@ export function Chart({
     const chart = createChart(ref.current, {
       autoSize: true,
       localization: {
-        locale: "ru-RU",
+        locale,
         ...(ticks
           ? { timeFormatter: (time: any) => tickTime(+time).replace("T", " ") }
           : {}),
@@ -183,7 +184,7 @@ export function Chart({
             lastValueVisible: ind.kind === "Level",
             priceLineVisible: false,
             crosshairMarkerVisible: false,
-            title: ind.kind === "Level" ? "Уровень" : "",
+            title: ind.kind === "Level" ? tr("Level") : "",
           },
           osc ? 1 : 0,
         );
@@ -241,7 +242,9 @@ export function Chart({
       if (first && last)
         host.setAttribute(
           "aria-label",
-          `Видимые свечи с ${first.event_at} по ${last.event_at}`,
+          tr("Visible bars from {start} to {end}")
+            .replace("{start}", first.event_at)
+            .replace("{end}", last.event_at),
         );
     };
     describe(last);
@@ -319,7 +322,7 @@ export function Chart({
       <div className="charttools bar">
         <FrameSelect />
         <RangeSelect
-          label={frame === "1t" ? "Сделки" : "Свечи"}
+          label={frame === "1t" ? tr("Trades") : tr("Bars")}
           value={period}
           onChange={async (n) => {
             if (!n && history && !(await history.all())) return;
@@ -333,7 +336,7 @@ export function Chart({
         <IndicatorButton open={editing} toggle={() => toggle(!editing)} />
         <button
           disabled={frame === "1t"}
-          title="Вид графика"
+          title={tr("Chart type")}
           onClick={() => mode(!line)}
         >
           {line ? <CandlestickChart /> : <TrendingUp />}
@@ -347,10 +350,10 @@ export function Chart({
           {indicators.map((a, i) => (
             <button key={i} onClick={() => toggle(true)}>
               <i style={{ background: a.color }} />
-              {a.kind === "Level" ? "Уровень" : a.kind} {a.n}
+              {a.kind === "Level" ? tr("Level") : a.kind} {a.n}
               {a.kind !== "Level" &&
               bars.length < a.n + (a.kind === "RSI" ? 1 : 0)
-                ? " · мало свечей"
+                ? tr(" · too few bars")
                 : ""}
             </button>
           ))}
@@ -426,7 +429,7 @@ function Quote({ s }: { s: string }) {
       <button onClick={() => ticker(s)}>
         <span>
           <b>{s}</b>
-          <small>{names[s] || "Актив"}</small>
+          <small>{names[s] || tr("Underlying")}</small>
         </span>
         <span className={tone(move(a))}>
           <Spark values={a.slice(-26).map((b) => b.close)} />
@@ -440,7 +443,7 @@ function Quote({ s }: { s: string }) {
       </button>
       <button
         className="icon"
-        title="Убрать из списка"
+        title={tr("Remove from watchlist")}
         onClick={() => set({ watch: watch.filter((x) => x !== s) })}
       >
         <X />
@@ -453,9 +456,9 @@ function Watch() {
     [add, toggle] = useState(false);
   return (
     <Panel
-      title="Наблюдение"
+      title={tr("Watchlist")}
       tools={
-        <button title="Добавить тикер" onClick={() => toggle(!add)}>
+        <button title={tr("Add symbol")} onClick={() => toggle(!add)}>
           <Plus />
         </button>
       }
@@ -473,9 +476,9 @@ function Watch() {
             autoFocus
             required
             name="ticker"
-            placeholder="Например, NFLX"
+            placeholder={tr("For example, NFLX")}
           />
-          <button>Добавить</button>
+          <button>{tr("Add")}</button>
         </form>
       )}
       <div className="watch">
@@ -509,11 +512,11 @@ export function Chain({
     shown = (near ? strikes.slice(0, 9) : strikes).sort((a, b) => a - b);
   return (
     <Panel
-      title="Опционная цепочка"
+      title={tr("Option chain")}
       tools={
         <>
           <select
-            aria-label="Экспирация"
+            aria-label={tr("Expiration")}
             value={exp || ""}
             onChange={(e) => select(e.target.value)}
           >
@@ -529,17 +532,17 @@ export function Chain({
               download(m.source + "-" + m.symbol + "-" + exp, rows)
             }
           >
-            Снимок CSV
+            {tr("Export snapshot to CSV")}{" "}
           </button>
           <button
             disabled={!m.spot}
             className={greeks ? "selected" : ""}
             onClick={() => toggle(!greeks)}
           >
-            IV и Δ
+            {tr("IV and Δ")}{" "}
           </button>
           <button onClick={() => narrow(!near)}>
-            {near ? "Все страйки" : "Около ATM"}
+            {near ? tr("All strikes") : tr("Near ATM")}
           </button>
         </>
       }
@@ -559,16 +562,16 @@ export function Chain({
                       <th>Δ</th>
                     </>
                   ) : (
-                    <th>Спред</th>
+                    <th>{tr("Spread")}</th>
                   )}
-                  <th>Страйк</th>
+                  <th>{tr("Strike")}</th>
                   {greeks ? (
                     <>
                       <th>Δ</th>
                       <th>IV, %</th>
                     </>
                   ) : (
-                    <th>Спред</th>
+                    <th>{tr("Spread")}</th>
                   )}
                   <th>Bid</th>
                   <th>Ask</th>
@@ -615,7 +618,7 @@ export function Chain({
                               title={
                                 c.quality +
                                 " · " +
-                                (c.event_at || "нет времени")
+                                (c.event_at || tr("no timestamp"))
                               }
                               onClick={() => pick(c)}
                             >
@@ -652,15 +655,16 @@ export function Chain({
             </table>
           </div>
           <p>
-            Снимок {new Date(rows[0].received_at).toLocaleString("ru")} · Только
-            стандартные контракты · Качество на момент записи
+            {tr("Snapshot")}{" "}
+            {new Date(rows[0].received_at).toLocaleString(locale)}{" "}
+            {tr("· Standard contracts only · Quality at capture")}{" "}
           </p>
         </>
       ) : (
         empty(
           m.source === "alpaca"
-            ? "Alpaca в этой версии поставляет свечи"
-            : "Нет цепочки. Загрузите снимок в разделе «Данные».",
+            ? tr("Alpaca provides stock data in this version")
+            : tr("No option chain. Load a snapshot in Data."),
         )
       )}
     </Panel>
@@ -708,7 +712,7 @@ function MarketWindow() {
                 <>
                   <button
                     disabled={!bars.length}
-                    title="Скачать текущее окно CSV"
+                    title={tr("Download current window as CSV")}
                     onClick={() =>
                       download(
                         m.source +
@@ -725,7 +729,7 @@ function MarketWindow() {
                   </button>
                   <a className="btn" href="#data">
                     <ArrowDownToLine />
-                    Данные
+                    {tr("Data")}{" "}
                   </a>
                 </>
               }
@@ -736,34 +740,36 @@ function MarketWindow() {
                     disabled={history.busy || !history.more}
                     onClick={() => void history.load(true, true)}
                   >
-                    Ранее
+                    {tr("Older")}{" "}
                   </button>
                   <small>
                     {history.busy
-                      ? "Загрузка…"
+                      ? tr("Loading…")
                       : offset
-                        ? "Архив · " + bars.length + " записей"
+                        ? tr("History · ") + bars.length + tr(" records")
                         : history.more
-                          ? "Тяните график вправо, чтобы увидеть более ранние свечи"
-                          : "Вся история за период загружена"}
+                          ? tr("Drag right to view earlier bars")
+                          : tr("All history for this period loaded")}
                   </small>
                   {offset > 0 && (
                     <button
                       disabled={history.busy}
                       onClick={() => void history.load(false, true)}
                     >
-                      Новее
+                      {tr("Newer")}{" "}
                     </button>
                   )}
                   {(history.archive || history.busy) && (
-                    <button onClick={history.reset}>К последним</button>
+                    <button onClick={history.reset}>
+                      {tr("Jump to latest")}
+                    </button>
                   )}
                 </div>
               )}
               {!latest && (
                 <div className="bar charttools padded">
                   <FrameSelect />
-                  <a href="#data">Загрузить данные</a>
+                  <a href="#data">{tr("Load data")}</a>
                 </div>
               )}
               {latest ? (
@@ -780,13 +786,13 @@ function MarketWindow() {
                     </small>
                     <div className="right" />
                     <small>
-                      Макс. <b>{fmt(latest.high)}</b>
+                      {tr("High")} <b>{fmt(latest.high)}</b>
                     </small>
                     <small>
-                      Мин. <b>{fmt(latest.low)}</b>
+                      {tr("Low")} <b>{fmt(latest.low)}</b>
                     </small>
                     <small>
-                      Объём{" "}
+                      {tr("Volume")}{" "}
                       <b>
                         {latest.volume >= 1e6
                           ? fmt(latest.volume / 1e6, 2) + "M"
@@ -800,18 +806,22 @@ function MarketWindow() {
               ) : (
                 empty(
                   m.loading
-                    ? "Загрузка…"
+                    ? tr("Loading…")
                     : m.error ||
-                        "Нет сохранённых данных по выбранному тикеру, периоду и интервалу. Проверьте задание в разделе «Данные».",
+                        tr(
+                          "No saved data for this symbol, period and interval. Check the job in Data.",
+                        ),
                 )
               )}
             </Panel>
           ),
           watch: <Watch />,
           chain: offset ? (
-            <Panel title="Архив">
+            <Panel title={tr("History")}>
               <p>
-                Чтобы открыть цепочку опционов, вернитесь к последнему окну.
+                {tr(
+                  "Return to the latest window to view the option chain.",
+                )}{" "}
               </p>
             </Panel>
           ) : (
@@ -820,7 +830,10 @@ function MarketWindow() {
               pick={(c) => {
                 if (usable(c) && m.spot && days(c.expiration) > 0)
                   openTrade(m, [{ c, n: 1 }]);
-                else notify("Нужны свечи и действующий двусторонний контракт");
+                else
+                  notify(
+                    tr("Bars and a valid two-sided option quote are required"),
+                  );
               }}
             />
           ),
@@ -850,7 +863,7 @@ export function Data() {
     try {
       await fn();
       await client.invalidateQueries();
-      notify("Готово");
+      notify(tr("Done"));
     } catch (e) {
       notify(String(e));
     } finally {
@@ -867,16 +880,16 @@ export function Data() {
   return (
     <div className="stack">
       <Panel
-        title="Управление данными"
+        title={tr("Data management")}
         tools={
           <>
             {" "}
             <a href="#settings/providers" className="btn">
-              Поставщики данных
+              {tr("Data providers")}{" "}
             </a>
             <button onClick={() => client.invalidateQueries()}>
               <RefreshCw />
-              Обновить
+              {tr("Refresh")}{" "}
             </button>
           </>
         }
@@ -891,7 +904,9 @@ export function Data() {
               fast(d.frame) &&
               Date.parse(d.end) - Date.parse(d.start) >= 5 * 86400000 &&
               !confirm(
-                "За этот период сервер загрузит все отдельные сделки. Это может занять много времени и места на диске. Продолжить?",
+                tr(
+                  "The server will load every trade in this period. This may require significant time and disk space. Continue?",
+                ),
               )
             )
               return;
@@ -913,7 +928,7 @@ export function Data() {
           }}
         >
           <label>
-            Тикер
+            {tr("Symbol")}{" "}
             <input
               required
               value={symbol}
@@ -922,7 +937,7 @@ export function Data() {
             />
           </label>
           <label>
-            Поставщик
+            {tr("Provider")}{" "}
             <select
               value={src}
               onChange={(e) => {
@@ -940,16 +955,18 @@ export function Data() {
             </select>
           </label>
           <label>
-            Данные
+            {tr("Data")}{" "}
             <select value={kind} onChange={(e) => choose(e.target.value)}>
-              <option value="bars">Свечи и тики</option>
-              {src !== "alpaca" && <option value="chain">Опционы</option>}
+              <option value="bars">{tr("Bars and ticks")}</option>
+              {src !== "alpaca" && (
+                <option value="chain">{tr("Options")}</option>
+              )}
             </select>
           </label>
           {kind === "bars" ? (
             <>
               <label>
-                С
+                {tr("Start date")}{" "}
                 <input
                   type="date"
                   value={d.start}
@@ -957,7 +974,7 @@ export function Data() {
                 />
               </label>
               <label>
-                По
+                {tr("End date")}{" "}
                 <input
                   type="date"
                   value={d.end}
@@ -968,11 +985,11 @@ export function Data() {
             </>
           ) : (
             <label>
-              Снимок
+              {tr("Snapshot")}{" "}
               <select value={repeat} onChange={(e) => period(e.target.value)}>
-                <option value="0">Один раз</option>
-                <option value="300">Каждые 5 мин</option>
-                <option value="3600">Каждый час</option>
+                <option value="0">{tr("Once")}</option>
+                <option value="300">{tr("Every 5 min")}</option>
+                <option value="3600">{tr("Hourly")}</option>
               </select>
             </label>
           )}
@@ -992,7 +1009,7 @@ export function Data() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Внутридневная история Cboe
+                  {tr("Cboe intraday history")}{" "}
                 </a>
                 <span>·</span>
                 <a
@@ -1000,15 +1017,17 @@ export function Data() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Дневные значения VIX
+                  {tr("Daily VIX values")}{" "}
                 </a>
               </div>
             </div>
           )}
           {invalidDemo && (
             <div role="alert" className="wide loss">
-              В учебном наборе нет тикера «{symbol}». Выберите{" "}
-              {demoList.join(", ")} или переключитесь на брокера.
+              {tr("The demo has no symbol “")}
+              {symbol}
+              {tr("”. Choose")} {demoList.join(", ")}{" "}
+              {tr("or switch to a broker.")}{" "}
             </div>
           )}
           {kind === "bars" && !unsupported && (
@@ -1020,7 +1039,7 @@ export function Data() {
             className="primary"
           >
             <Download />
-            Загрузить
+            {tr("Load")}{" "}
           </button>
         </form>
         <div className="bar padded">
@@ -1032,7 +1051,7 @@ export function Data() {
               location.hash = "market";
             }}
           >
-            Открыть сохранённые <ChevronRight />
+            {tr("Open saved data")} <ChevronRight />
           </button>
           {d.frame === "1m" && (
             <button
@@ -1043,49 +1062,51 @@ export function Data() {
                     "/v1/gaps?" + new URLSearchParams(params),
                   );
                   report(
-                    "Возможных пропусков: " +
+                    tr("Potential gaps – ") +
                       x.candidates.length +
                       " · " +
                       x.candidates
                         .slice(0, 8)
                         .map(
                           (v: any) =>
-                            v.before_gap + " (" + v.missing_minutes + " мин)",
+                            v.before_gap +
+                            " (" +
+                            v.missing_minutes +
+                            tr(" min)"),
                         )
                         .join(", "),
                   );
                 })
               }
             >
-              Проверить пропуски
+              {tr("Check for gaps")}{" "}
             </button>
           )}
           <small>{gaps}</small>
         </div>
         <p>
-          Wave использует сохранённые данные и запрашивает недостающие даты.
-          «Получено» и «Добавлено» относятся к исходным записям. «Результат»
-          показывает число свечей или сделок выбранного интервала за весь
-          период.
+          {tr(
+            "Wave reuses saved data and requests missing dates. Received and Added count source records. Result counts bars or trades at the selected interval for the full period.",
+          )}{" "}
         </p>
       </Panel>
       <Storage />
-      <Panel title="Очередь сервера">
+      <Panel title={tr("Server queue")}>
         {jobs.data?.length ? (
           <div className="scroll">
             <table>
               <thead>
                 <tr>
                   {[
-                    "Тикер",
-                    "Источник",
-                    "Тип",
-                    "Период",
-                    "Статус",
-                    "Результат",
-                    "Получено",
-                    "Добавлено",
-                    "Действие",
+                    tr("Symbol"),
+                    tr("Source"),
+                    tr("Type"),
+                    tr("Period"),
+                    tr("Status"),
+                    tr("Result"),
+                    tr("Received"),
+                    tr("Added"),
+                    tr("Action"),
                   ].map((x) => (
                     <th key={x}>{x}</th>
                   ))}
@@ -1114,18 +1135,18 @@ export function Data() {
                         </button>
                       </td>
                       <td>{r.source}</td>
-                      <td>{r.frame ? labelFrame(r.frame) : "Опционы"}</td>
+                      <td>{r.frame ? labelFrame(r.frame) : tr("Options")}</td>
                       <td>
                         {r.start
                           ? r.start + " – " + r.end
                           : r.repeat_seconds
                             ? r.repeat_seconds + " c"
-                            : "Снимок"}
+                            : tr("Snapshot")}
                       </td>
                       <td className={outcome.warn ? "loss" : ""}>
                         {outcome.status}
                         {j.local_days > 0 && j.fetched > 0 && (
-                          <small> · частично из базы</small>
+                          <small> {tr("· partly from storage")}</small>
                         )}
                       </td>
                       <td>
@@ -1148,7 +1169,7 @@ export function Data() {
                               )
                             }
                           >
-                            Отменить
+                            {tr("Cancel job")}{" "}
                           </button>
                         ) : outcome.unsupported ? (
                           <details
@@ -1160,7 +1181,7 @@ export function Data() {
                                 color: "var(--accent)",
                               }}
                             >
-                              Почему?
+                              {tr("Why?")}{" "}
                             </summary>
                             <div style={{ lineHeight: 1.55, paddingBlock: 8 }}>
                               {vixNotice}{" "}
@@ -1169,7 +1190,7 @@ export function Data() {
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                История Cboe
+                                {tr("Cboe history")}{" "}
                               </a>
                             </div>
                           </details>
@@ -1177,7 +1198,7 @@ export function Data() {
                           <button
                             onClick={() => action(() => api("/v1/jobs", r))}
                           >
-                            Повторить
+                            {tr("Retry")}{" "}
                           </button>
                         )}
                       </td>
@@ -1188,7 +1209,7 @@ export function Data() {
             </table>
           </div>
         ) : (
-          empty(jobs.error?.message || "Пока нет заданий")
+          empty(jobs.error?.message || tr("No jobs yet"))
         )}
       </Panel>
     </div>

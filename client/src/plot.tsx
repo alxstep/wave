@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { FrameSelect, RangeSelect } from "./chartControls";
 import { useState } from "react";
 import { fmt } from "./core";
@@ -40,12 +41,12 @@ export function Plot({
           {series === "market" ? (
             <FrameSelect />
           ) : series === "daily" ? (
-            <small>Дневная модель</small>
+            <small>{tr("Daily model")}</small>
           ) : (
-            <small>Даты публикаций</small>
+            <small>{tr("Publication dates")}</small>
           )}
           <RangeSelect
-            label="Точки"
+            label={tr("Points")}
             value={span}
             onChange={(n) => {
               select(n);

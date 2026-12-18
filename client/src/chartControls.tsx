@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { set, useDesk } from "./core";
@@ -10,9 +11,9 @@ export function FrameSelect() {
   const sim = source === "sim";
   return (
     <label className="compact-control">
-      Интервал
+      {tr("Interval")}{" "}
       <select
-        aria-label="Таймфрейм"
+        aria-label={tr("Timeframe")}
         value={frame}
         onChange={(e) => set({ frame: e.target.value })}
       >
@@ -42,7 +43,7 @@ export function FrameSelect() {
 export function RangeSelect({
   value,
   onChange,
-  label = "Свечи",
+  label = tr("Bars"),
 }: {
   value: number;
   onChange: (n: number) => void;
@@ -52,13 +53,13 @@ export function RangeSelect({
     <label className="compact-control">
       {label}
       <select
-        aria-label="Количество точек"
+        aria-label={tr("Number of points")}
         value={value}
         onChange={(e) => onChange(+e.target.value)}
       >
         {[30, 90, 180, 0].map((n) => (
           <option key={n} value={n}>
-            {n || "Все"}
+            {n || tr("All")}
           </option>
         ))}
       </select>
@@ -66,13 +67,13 @@ export function RangeSelect({
   );
 }
 const names: Record<Kind, string> = {
-  SMA: "SMA · простая средняя",
-  EMA: "EMA · экспоненциальная",
-  VWMA: "VWMA · средняя по объёму",
-  Bollinger: "Полосы Боллинджера · 2σ",
-  Donchian: "Канал Дончиана",
-  RSI: "RSI · относительная сила",
-  Level: "Горизонтальный уровень",
+  SMA: tr("SMA · Simple moving average"),
+  EMA: tr("EMA · Exponential moving average"),
+  VWMA: tr("VWMA · Volume-weighted moving average"),
+  Bollinger: tr("Bollinger Bands · 2σ"),
+  Donchian: tr("Donchian channel"),
+  RSI: tr("RSI · Relative strength index"),
+  Level: tr("Horizontal line"),
 };
 const colors = [
   "#8870f4",
@@ -118,7 +119,7 @@ export function IndicatorEditor({
         }}
       >
         <label>
-          Инструмент
+          {tr("Tool")}{" "}
           <select
             value={kind}
             onChange={(e) => {
@@ -135,7 +136,7 @@ export function IndicatorEditor({
           </select>
         </label>
         <label>
-          {kind === "Level" ? "Цена" : "Период"}
+          {kind === "Level" ? tr("Price") : tr("Period")}
           <input
             type="number"
             min={kind === "Level" ? 0 : 1}
@@ -147,7 +148,7 @@ export function IndicatorEditor({
           />
         </label>
         <label>
-          Цвет
+          {tr("Color")}{" "}
           <input
             type="color"
             value={color}
@@ -155,27 +156,25 @@ export function IndicatorEditor({
           />
         </label>
         <button className="primary">
-          {index < 0 ? "Добавить" : "Применить"}
+          {index < 0 ? tr("Add") : tr("Apply")}
         </button>
         {index >= 0 && (
           <button type="button" onClick={reset}>
-            Отмена
+            {tr("Cancel")}{" "}
           </button>
         )}
       </form>
       <small>
         {kind === "Level"
-          ? "Пустая цена — последнее закрытие."
-          : "Период в свечах от 1 до 400. Если оставить поле пустым, используется " +
-            fallback +
-            "."}
+          ? tr("Leave the price blank to use the last close.")
+          : tr("Enter 1 to 400 bars. Leave blank to use ") + fallback + "."}
       </small>
       {indicators.length > 0 && (
         <div className="bar">
           {indicators.map((a, i) => (
             <span className="study-chip" key={i}>
               <button
-                title="Изменить"
+                title={tr("Edit")}
                 onClick={() => {
                   edit(i);
                   select(a.kind);
@@ -184,13 +183,13 @@ export function IndicatorEditor({
                 }}
               >
                 <i style={{ background: a.color }} />
-                {a.kind === "Level" ? "Уровень" : a.kind} {a.n}
+                {a.kind === "Level" ? tr("Level") : a.kind} {a.n}
                 {a.kind !== "Level" && count < a.n + (a.kind === "RSI" ? 1 : 0)
-                  ? " · мало данных"
+                  ? tr(" · insufficient data")
                   : ""}
               </button>
               <button
-                title="Удалить инструмент"
+                title={tr("Remove tool")}
                 onClick={() => {
                   set({ indicators: indicators.filter((_, j) => i !== j) });
                   reset();
@@ -221,7 +220,8 @@ export function IndicatorButton({
       onClick={toggle}
     >
       <SlidersHorizontal size={15} />
-      Индикаторы{count ? " · " + count : ""}
+      {tr("Indicators")}
+      {count ? " · " + count : ""}
     </button>
   );
 }

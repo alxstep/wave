@@ -1,7 +1,7 @@
 {
   "name": "wave",
-  "version": "1.4.0",
-  "description": "",
+  "version": "1.5.0",
+  "description": "Wave is a browser-based AI and machine learning tool for options research, backtesting and paper trading.",
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.mjs"

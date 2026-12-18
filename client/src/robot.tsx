@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useState, useEffect, useRef } from "react";
 import { account } from "./paper";
 import { Report } from "./lab";
@@ -8,11 +9,13 @@ import { Plot } from "./plot";
 export function Robot() {
   const m = useMarket(10000);
   if (m.frame !== "1d" || m.bars.length < 80)
-    return empty("Для обучения выберите не менее 80 дневных свечей.");
+    return empty(tr("Select at least 80 daily bars for training."));
   return (
     <>
       {m.more && (
-        <p>Расчёт выполнен по последним 10 000 записям выбранного периода.</p>
+        <p>
+          {tr("Results use the last 10,000 records in the selected period.")}
+        </p>
       )}
       <Study
         bars={m.bars}
@@ -69,7 +72,7 @@ function Study({ bars }: { bars: Bar[] }) {
   useEffect(() => {
     if (halted) {
       ref.current?.terminate();
-      change("Входы остановлены. Разрешите их в портфеле.");
+      change(tr("New entries are paused. Enable them in Portfolio."));
     } else change("");
   }, [halted]);
   function run() {
@@ -78,14 +81,14 @@ function Study({ bars }: { bars: Bar[] }) {
       type: "module",
     });
     ref.current = worker;
-    change("Обучение…");
+    change(tr("Training…"));
     worker.onmessage = (e) => {
       store(e.data);
       worker.terminate();
-      change("Расчёт завершён");
+      change(tr("Calculation complete"));
     };
     worker.onerror = () => {
-      change("Ошибка расчёта");
+      change(tr("Calculation failed"));
       worker.terminate();
     };
     worker.postMessage({ bars, params });
@@ -93,51 +96,51 @@ function Study({ bars }: { bars: Bar[] }) {
   return (
     <div className="stack">
       <Panel
-        title={symbol + " · ML-симулятор"}
+        title={symbol + tr(" · ML simulator")}
         tools={
           <>
             <small>{status}</small>
             <button
               className="primary"
               onClick={run}
-              disabled={halted || status === "Обучение…"}
+              disabled={halted || status === tr("Training…")}
             >
-              Запустить симуляцию
+              {tr("Run simulation")}{" "}
             </button>
           </>
         }
       >
         <div className="form padded">
           <label>
-            Действия
+            {tr("Actions")}{" "}
             <select value={mode} onChange={(e) => choose(e.target.value)}>
-              <option value="stock">Актив / кэш</option>
-              <option value="option">Call / Put / кэш</option>
+              <option value="stock">{tr("Underlying / cash")}</option>
+              <option value="option">{tr("Call / put / cash")}</option>
             </select>
           </label>
           <Num
-            label="Порог, %"
+            label={tr("Threshold, %")}
             min={51}
             max={99}
             value={threshold}
             update={setT}
           />
           <Num
-            label="Прогрев, дней"
+            label={tr("Warm-up, days")}
             min={30}
             max={bars.length - 10}
             value={warm}
             update={setW}
           />
           <Num
-            label="Доля счёта, %"
+            label={tr("Account allocation, %")}
             min={1}
             max={100}
             value={allocation}
             update={setA}
           />
           <Num
-            label="Издержки, б.п."
+            label={tr("Costs, bps")}
             min={0}
             max={1000}
             value={bps}
@@ -145,7 +148,7 @@ function Study({ bars }: { bars: Bar[] }) {
           />
           {mode === "option" && (
             <Num
-              label="Модельная IV, %"
+              label={tr("Model IV, %")}
               min={1}
               max={200}
               value={vol}
@@ -154,50 +157,53 @@ function Study({ bars }: { bars: Bar[] }) {
           )}
         </div>
         <p>
-          Логистическая регрессия обновляется после появления каждой известной
-          метки. Входные признаки — доходности за 1, 5 и 20 дней и движение от
-          открытия. Цель — рост между двумя следующими открытиями. Сигнал
-          считается после закрытия. Сделки выполняются автоматически в отдельном
-          историческом прогоне, без изменения учебного счёта.
+          {tr(
+            "Logistic regression updates as each outcome becomes known. Features include 1-, 5- and 20-day returns and the change since the open. The target is a rise between the next two opens. The model generates signals after the close. Trades run in a separate historical simulation and leave the paper account unchanged.",
+          )}{" "}
         </p>
         <p>
           {mode === "stock"
-            ? "При достижении порога покупается актив. Ниже порога позиция закрывается."
-            : "При вероятности от " +
+            ? tr("Buy the underlying at or above the threshold. Exit below it.")
+            : tr("Buy a call at probabilities of at least ") +
               threshold +
-              "% покупается Call, до " +
+              tr("% and a put at or below ") +
               (100 - threshold) +
-              "% — Put. В остальных случаях без входа. Один пакет 14-дневных ATM-контрактов до первого закрытия на дату экспирации или позднее. Премия теоретическая. Лимит " +
+              tr(
+                "%. Otherwise, stay in cash. Hold one batch of 14-day ATM contracts until the first close on or after expiration. Premiums are theoretical. Limit of ",
+              ) +
               fmt(limit) +
-              " $, до 100 контрактов."}
+              tr(" USD and up to 100 contracts.")}
         </p>
       </Panel>
       {data && (
         <>
-          <Panel title="Проверка после прогрева">
+          <Panel title={tr("After warm-up")}>
             <div className="metrics">
-              <Metric label="Известных меток" value={data.model.count} />
+              <Metric label={tr("Known outcomes")} value={data.model.count} />
               <Metric
-                label="Точность при 50%"
+                label={tr("Accuracy at 50%")}
                 value={fmt(data.model.hit, 1) + "%"}
               />
               <Metric
-                label="Всегда рост"
+                label={tr("Always predict up")}
                 value={fmt(data.model.base, 1) + "%"}
               />
-              <Metric label="Ошибка Брайера" value={fmt(data.model.brier, 4)} />
+              <Metric
+                label={tr("Brier score")}
+                value={fmt(data.model.brier, 4)}
+              />
             </div>
             <Plot
               series="daily"
               x={data.model.probs.slice(warm).map((_, i) => i + warm)}
               sets={[
                 {
-                  title: "Оценка вероятности роста, % · номер свечи",
+                  title: tr("Estimated probability of a rise, % · bar number"),
                   color: "var(--accent)",
                   values: data.model.probs.slice(warm).map((x) => x * 100),
                 },
                 {
-                  title: "Порог",
+                  title: tr("Threshold"),
                   color: "var(--up)",
                   values: data.model.probs.slice(warm).map(() => threshold),
                 },
@@ -205,9 +211,9 @@ function Study({ bars }: { bars: Bar[] }) {
               zero={false}
             />
             <p>
-              Качество модели измеряется для однодневного направления. Результат
-              сделки может отличаться. Подбор параметров по этому же ряду
-              создаёт риск переобучения.
+              {tr(
+                "Accuracy measures next-day direction. Trade outcomes may differ. Tuning on the same series risks overfitting.",
+              )}{" "}
             </p>
           </Panel>
           <Report bars={bars} result={data.result} capital={capital} />

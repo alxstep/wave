@@ -56,7 +56,7 @@ def parse_trade(row):
 class Demo:
     def fetch(self, req):
         if req.symbol not in DEMO_SYMBOLS:
-            raise ProviderError("Тикера нет в учебном наборе.")
+            raise ProviderError("Symbol not found in the demo dataset.")
         if req.kind == "chain":
             t = now()
             fri = t.astimezone(NY).date() + timedelta(days=21)
@@ -130,7 +130,7 @@ class Remote:
                     msg = ""
                 if any(t in msg for t in ("invalid symbol", "unknown symbol", "symbol not found",
                                            "invalid ticker", "invalid security", "symbol does not exist")):
-                    raise ProviderError("Поставщик не распознал тикер.")
+                    raise ProviderError("The provider did not recognize the symbol.")
             if r.status_code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise ProviderError(f"Provider HTTP {r.status_code}")
             delay = r.headers.get("Retry-After", "")
@@ -157,7 +157,7 @@ class Alpaca(Remote):
             data = self.get("https://data.alpaca.markets/v2/stocks/trades", **args)
             trades = data["trades"] or {}
             if trades and req.symbol not in trades:
-                raise ProviderError("Поставщик вернул другой тикер.")
+                raise ProviderError("The provider returned a different symbol.")
             yield [parse_trade(row) for row in trades.get(req.symbol, [])]
             token = data.get("next_page_token")
             if not token:
@@ -179,7 +179,7 @@ class Alpaca(Remote):
             data = self.get("https://data.alpaca.markets/v2/stocks/bars", **args)
             series = data["bars"] or {}
             if series and req.symbol not in series:
-                raise ProviderError("Поставщик вернул другой тикер.")
+                raise ProviderError("The provider returned a different symbol.")
             for b in series.get(req.symbol, []):
                 rows.append(bar(datetime.fromisoformat(b["t"]), req.frame, b["o"], b["h"],
                                 b["l"], b["c"], b["v"]))
@@ -208,7 +208,7 @@ class Schwab(Remote):
                     raise
                 old = token
         self.access.ask("reject", old)
-        raise ProviderError("Schwab HTTP 401. Повторите вход в настройках.")
+        raise ProviderError("Schwab HTTP 401. Sign in again in Settings.")
 
     base = "https://api.schwabapi.com/marketdata/v1/"
 
@@ -241,7 +241,7 @@ class Schwab(Remote):
         if data.get("empty") and not data.get("candles"):
             return []
         if data.get("symbol","").upper() != req.symbol:
-            raise ProviderError("Поставщик вернул другой тикер.")
+            raise ProviderError("The provider returned a different symbol.")
         return [bar(stamp(b["datetime"]), req.frame, b["open"], b["high"], b["low"],
                     b["close"], b["volume"]) for b in data["candles"]]
 

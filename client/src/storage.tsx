@@ -1,3 +1,4 @@
+import { tr, message } from "./i18n.ts";
 import { useState } from "react";
 import { Database, Trash2 } from "lucide-react";
 import {
@@ -28,7 +29,7 @@ export function Storage() {
     [error, fail] = useState("");
   const list: Saved[] = inventory.data?.series ?? [];
   const label = (r: Saved) =>
-    r.frame ? labelFrame(r.frame) : "Снимки опционов";
+    r.frame ? labelFrame(r.frame) : tr("Option snapshots");
   async function remove(row: Saved) {
     lock(true);
     fail("");
@@ -40,7 +41,8 @@ export function Storage() {
         body: JSON.stringify({ source, symbol, frame, kind, revision }),
       });
       const res = await r.json();
-      if (!r.ok) throw Error(res.detail || "Не удалось удалить данные.");
+      if (!r.ok)
+        throw Error(message(res.detail) || tr("Could not delete data."));
       confirm(null);
       client.removeQueries({
         predicate: (q) => /^\/v1\/(bars|chain)\?/.test(String(q.queryKey[0])),
@@ -48,8 +50,10 @@ export function Storage() {
       await client.invalidateQueries();
       notify(
         res.unlinked_failed
-          ? "Данные исключены из каталога. Для удаления файлов проверьте права на диске."
-          : "Выбранный ряд удалён",
+          ? tr(
+              "Data removed from the catalog. Check disk permissions to delete the files.",
+            )
+          : tr("Selected series deleted"),
       );
     } catch (e) {
       fail(String(e));
@@ -59,46 +63,48 @@ export function Storage() {
   }
   return (
     <Panel
-      title="Сохранённые данные"
-      tools={<button onClick={() => inventory.refetch()}>Обновить</button>}
+      title={tr("Saved data")}
+      tools={
+        <button onClick={() => inventory.refetch()}>{tr("Refresh")}</button>
+      }
     >
       {inventory.isError ? (
         <p className="loss">
-          Для управления хранилищем нужен сервер Wave 0.4.0.
+          {tr("Storage management requires Wave server 0.4.0 or later.")}{" "}
         </p>
       ) : (
         <>
           <div className="bar disk-path">
             <Database size={15} />
-            {inventory.data?.directory ?? "Проверка каталога…"}
+            {inventory.data?.directory ?? tr("Checking catalog…")}
           </div>
           {pending && (
             <div
               className="delete-box"
               role="alertdialog"
-              aria-label="Удаление данных"
+              aria-label={tr("Delete data")}
             >
               <strong>
-                Удалить {pending.symbol} · {sources[pending.source]} ·{" "}
+                {tr("Delete")} {pending.symbol} · {sources[pending.source]} ·{" "}
                 {label(pending)}?
               </strong>
               <div>
                 {pending.start} — {pending.end} · {fmt(pending.stored, 0)}{" "}
-                записей со всеми ревизиями. Удаление необратимо. Зависимые
-                графики могут стать недоступны. Другие ряды, ключи и портфель
-                сохранятся.
+                {tr(
+                  "records including all revisions. Deletion is permanent. Charts using this series may become unavailable. Other series, keys and the portfolio will be kept.",
+                )}{" "}
               </div>
               {error && <div className="loss">{error}</div>}
               <div className="bar">
                 <button disabled={busy} onClick={() => confirm(null)}>
-                  Отмена
+                  {tr("Cancel")}{" "}
                 </button>
                 <button
                   className="danger"
                   disabled={busy}
                   onClick={() => remove(pending)}
                 >
-                  Удалить окончательно
+                  {tr("Delete permanently")}{" "}
                 </button>
               </div>
             </div>
@@ -109,12 +115,12 @@ export function Storage() {
                 <thead>
                   <tr>
                     {[
-                      "Тикер",
-                      "Источник",
-                      "Хранится",
-                      "Первая дата",
-                      "Последняя дата",
-                      "Записей на диске",
+                      tr("Symbol"),
+                      tr("Source"),
+                      tr("Stored interval"),
+                      tr("First date"),
+                      tr("Last date"),
+                      tr("Records on disk"),
                       "",
                     ].map((k) => (
                       <th key={k}>{k}</th>
@@ -162,7 +168,7 @@ export function Storage() {
                           }}
                         >
                           <Trash2 />
-                          Удалить
+                          {tr("Delete")}{" "}
                         </button>
                       </td>
                     </tr>
@@ -171,7 +177,7 @@ export function Storage() {
               </table>
             </div>
           ) : (
-            <p>Пока нет сохранённых рядов.</p>
+            <p>{tr("No saved series yet.")}</p>
           )}
         </>
       )}

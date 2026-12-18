@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 export type Flow = {
   market: string;
   asof: string;
@@ -11,9 +12,9 @@ export function parse(text: string) {
   const rows = text.trim().split(/\r?\n/),
     seen = new Set<string>();
   if (rows.shift()?.trim() !== "market,asof,published,group,long,short,oi")
-    throw Error("Нужны столбцы как в шаблоне");
+    throw Error(tr("Use the columns in the template"));
   if (rows.length < 1 || rows.length > 5000)
-    throw Error("Допустимо от 1 до 5000 строк");
+    throw Error(tr("Use 1 to 5,000 rows"));
   return rows
     .map((s, i) => {
       const cells = s.split(",").map((x) => x.trim()),
@@ -34,7 +35,7 @@ export function parse(text: string) {
         +l > +o ||
         seen.has(key)
       )
-        throw Error("Проверьте строку " + (i + 2));
+        throw Error(tr("Check row ") + (i + 2));
       seen.add(key);
       return { market, asof, published, group, long: +l, short: +h, oi: +o };
     })
@@ -56,13 +57,13 @@ export function regime(xs: number[]) {
     Math.sqrt((252 * returns.reduce((a, b) => a + (b - mean) ** 2, 0)) / 19);
   const label =
     drawdown >= 20
-      ? "Глубокая просадка"
+      ? tr("Deep drawdown")
       : drawdown >= 10 || vol >= 35
-        ? "Стресс"
+        ? tr("Stress")
         : change <= -3
-          ? "Снижение"
+          ? tr("Downtrend")
           : change >= 3
-            ? "Рост"
-            : "Боковик";
+            ? tr("Uptrend")
+            : tr("Sideways");
   return { vol, drawdown, change, label };
 }

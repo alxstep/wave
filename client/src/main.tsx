@@ -1,3 +1,4 @@
+import { tr, locale, workspaceLabel, jobState } from "./i18n.ts";
 import { labelFrame } from "./frames";
 import { Preferences } from "./settings";
 import { SchwabNotice } from "./schwab";
@@ -46,39 +47,43 @@ function Status() {
       cards={{
         health: (
           <Panel
-            title="Сервер Wave"
+            title={tr("Wave server")}
             tools={
               <button onClick={() => client.invalidateQueries()}>
-                <RefreshCw /> Обновить
+                <RefreshCw /> {tr("Refresh")}{" "}
               </button>
             }
           >
             <div className="metrics">
               <Metric
-                label="Состояние"
+                label={tr("Regime")}
                 value={
                   h.isError
-                    ? "Нет связи"
+                    ? tr("Offline")
                     : h.data?.worker_ready
-                      ? "Готов"
-                      : "Ожидание"
+                      ? tr("Ready")
+                      : tr("Waiting")
                 }
                 cls={h.data?.worker_ready && !h.isError ? "gain" : ""}
               />
-              <Metric label="Партий" value={fmt(h.data?.batches, 0)} />
-              <Metric label="Записей" value={fmt(h.data?.stored_rows, 0)} />
+              <Metric label={tr("Batches")} value={fmt(h.data?.batches, 0)} />
+              <Metric
+                label={tr("Records")}
+                value={fmt(h.data?.stored_rows, 0)}
+              />
             </div>
             <p>API · 127.0.0.1:8765</p>
             {h.isError && (
               <p>
-                Запустите Linux-сервер на той же машине. Клиент восстановит
-                соединение автоматически.
+                {tr(
+                  "Start the Linux server on this machine. The client will reconnect automatically.",
+                )}{" "}
               </p>
             )}
           </Panel>
         ),
         providers: (
-          <Panel title="Источники">
+          <Panel title={tr("Sources")}>
             {Object.entries(sources)
               .filter(([k]) => k !== "sim")
               .map(([k, v]) => (
@@ -90,27 +95,27 @@ function Status() {
                     {!p.data
                       ? "—"
                       : k === "demo"
-                        ? "Синтетика"
+                        ? tr("Synthetic")
                         : p.data[k]?.credentials_present
-                          ? "Ключ задан"
-                          : "Нет ключа"}
+                          ? tr("Key configured")
+                          : tr("No key")}
                   </span>
                 </div>
               ))}
           </Panel>
         ),
         jobs: (
-          <Panel title="Последние задания">
+          <Panel title={tr("Recent jobs")}>
             {j.data?.length ? (
               <div className="scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Тикер</th>
-                      <th>Источник</th>
-                      <th>Дата</th>
-                      <th>Статус</th>
-                      <th>Строк</th>
+                      <th>{tr("Symbol")}</th>
+                      <th>{tr("Source")}</th>
+                      <th>{tr("Date")}</th>
+                      <th>{tr("Status")}</th>
+                      <th>{tr("Rows")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -119,7 +124,7 @@ function Status() {
                         <td>{job.request.symbol}</td>
                         <td>{job.request.source}</td>
                         <td>{date(job.updated)}</td>
-                        <td>{job.state}</td>
+                        <td>{jobState(job.state)}</td>
                         <td>{job.added}</td>
                       </tr>
                     ))}
@@ -127,7 +132,7 @@ function Status() {
                 </table>
               </div>
             ) : (
-              empty("Нет доступных заданий")
+              empty(tr("No jobs available"))
             )}
           </Panel>
         ),
@@ -144,7 +149,7 @@ function Clock() {
   }, []);
   return (
     <time>
-      {clock.toLocaleTimeString("ru", { timeZone: "America/New_York" })} ET
+      {clock.toLocaleTimeString(locale, { timeZone: "America/New_York" })} ET
     </time>
   );
 }
@@ -158,8 +163,8 @@ function App() {
     [search, input] = useState("");
   const nav: typeof pages = [
     ...pages,
-    ["server", "Сервер", Server, Status],
-    ["settings", "Настройки", Settings, Preferences],
+    ["server", tr("Server"), Server, Status],
+    ["settings", tr("Settings"), Settings, Preferences],
   ];
   const [page, label, , View] =
     nav.find(([k]) => k === route.split("/")[0]) ?? nav[0];
@@ -206,12 +211,14 @@ function App() {
         <div className="desk">
           <PanelsTopLeft size={17} />
           <select
-            aria-label="Пространство"
+            aria-label={tr("Workspace")}
             value={d.workspace}
             onChange={(e) => set({ workspace: e.target.value })}
           >
             {d.spaces.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {workspaceLabel(s)}
+              </option>
             ))}
           </select>
         </div>
@@ -226,9 +233,9 @@ function App() {
           >
             <Search size={16} />
             <input
-              aria-label="Поиск тикера"
+              aria-label={tr("Search symbols")}
               value={search}
-              placeholder={"Тикер · " + d.symbol}
+              placeholder={tr("Symbol · ") + d.symbol}
               onChange={(e) => input(e.target.value)}
               maxLength={24}
             />
@@ -237,12 +244,12 @@ function App() {
         <div className="right" />
         <a className="connection" href="#server">
           <i className={online ? "on" : ""} />
-          {online ? "Сервер подключён" : "Нет связи"}
+          {online ? tr("Server connected") : tr("Offline")}
         </a>
         {pages.length > 0 && (
           <select
             className="source"
-            aria-label="Источник"
+            aria-label={tr("Source")}
             value={d.source}
             onChange={(e) => set({ source: e.target.value, frame: "1d" })}
           >
@@ -255,12 +262,12 @@ function App() {
         )}
         <button
           className="icon"
-          title="Сменить тему"
+          title={tr("Switch theme")}
           onClick={() => set({ dark: !d.dark })}
         >
           {d.dark ? <Sun /> : <Moon />}
         </button>
-        <a className="icon" href="#settings" title="Настройки">
+        <a className="icon" href="#settings" title={tr("Settings")}>
           <Settings size={18} />
         </a>
       </header>
@@ -277,14 +284,14 @@ function App() {
       </aside>
       <main key={page}>
         <div className="heading">
-          <h2>{page === "vol" ? "Волатильность" : label}</h2>
+          <h2>{page === "vol" ? tr("Volatility") : label}</h2>
           <span>
             {pages.length > 0 && page !== "settings" && page !== "server"
               ? d.source === "sim"
-                ? "Локальная симуляция · синтетические данные"
+                ? tr("Local simulation · Synthetic data")
                 : d.source === "demo"
-                  ? "Демо сервера · синтетические данные"
-                  : sources[d.source] + " · сохранённые данные"
+                  ? tr("Server demo · Synthetic data")
+                  : sources[d.source] + tr(" · Stored data")
               : ""}
           </span>
           <div className="right" />
@@ -303,7 +310,7 @@ function App() {
         ].includes(page) && (
           <div className="statusline">
             <strong>{d.symbol}</strong> · {d.start} — {d.end} ·{" "}
-            {labelFrame(d.frame)} <a href="#data">Изменить период</a>
+            {labelFrame(d.frame)} <a href="#data">{tr("Change date range")}</a>
           </div>
         )}
         {d.source === "schwab" && ["market", "data"].includes(page) && (
@@ -317,13 +324,13 @@ function App() {
         <View />
       </main>
       <footer>
-        <Activity size={13} /> WebSocket {feed ? "подключён" : "отключён"}{" "}
-        <span>·</span>{" "}
+        <Activity size={13} /> WebSocket{" "}
+        {feed ? tr("connected") : tr("disconnected")} <span>·</span>{" "}
         {health.data?.worker_ready && online
-          ? "Загрузчик готов"
-          : "Загрузчик недоступен"}{" "}
+          ? tr("Worker ready")
+          : tr("Worker unavailable")}{" "}
         <div className="right" />
-        Wave {version} · Без реальных сделок
+        Wave {version} {tr("· Paper trading only")}{" "}
       </footer>
       {note && (
         <button className="toast" onClick={() => show("")}>
@@ -347,15 +354,15 @@ function AlpacaNotice() {
       <strong>
         Alpaca IEX ·{" "}
         {p.isError
-          ? "Нет связи"
+          ? tr("Offline")
           : p.isLoading
-            ? "Проверка…"
+            ? tr("Checking…")
             : p.data?.alpaca?.credentials_present
-              ? "Ключи заданы"
-              : "Требуется подключение"}
+              ? tr("Keys configured")
+              : tr("Connection required")}
       </strong>
       <a href="#settings/alpaca" className="btn">
-        Настроить Alpaca
+        {tr("Configure Alpaca")}{" "}
       </a>
     </div>
   );

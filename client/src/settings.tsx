@@ -1,3 +1,4 @@
+import { tr, language, setLanguage, workspaceLabel, isMain } from "./i18n.ts";
 import {
   PlugZap,
   Palette,
@@ -19,28 +20,28 @@ import { SchwabSettings } from "./schwab";
 import { AlpacaSettings } from "./alpaca";
 
 const sections = [
-  ["providers", "Поставщики данных", PlugZap],
-  ["appearance", "Внешний вид", Palette],
-  ["spaces", "Рабочие пространства", PanelsTopLeft],
-  ["model", "Расчёт опционов", Calculator],
-  ["paper", "Учебный портфель", Wallet],
-  ["about", "О терминале", Info],
+  ["providers", tr("Data providers"), PlugZap],
+  ["appearance", tr("Interface"), Palette],
+  ["spaces", tr("Workspaces"), PanelsTopLeft],
+  ["model", tr("Option pricing"), Calculator],
+  ["paper", tr("Paper portfolio"), Wallet],
+  ["about", tr("About Wave"), Info],
 ] as const;
 const connections = [
   [
     "schwab",
     "Charles Schwab",
-    "Свечи от 1 минуты, цепочки опционов",
+    tr("Bars from one minute and option chains"),
     CandlestickChart,
   ],
-  ["alpaca", "Alpaca IEX", "Тики и свечи акций и ETF", LineChart],
+  ["alpaca", "Alpaca IEX", tr("Stock and ETF ticks and bars"), LineChart],
 ] as const;
 const training = [
-  ["sim", "Тренажёр", "Синтетические цены в браузере", FlaskConical],
+  ["sim", tr("Simulator"), tr("Synthetic prices in the browser"), FlaskConical],
   [
     "demo",
-    "Демо сервера",
-    "Учебные свечи и цепочки опционов на сервере",
+    tr("Server demo"),
+    tr("Simulated bars and option chains on the server"),
     Database,
   ],
 ] as const;
@@ -50,7 +51,7 @@ function Providers() {
   return (
     <div className="stack">
       <section className="panel source-list">
-        <h3>Поставщики данных</h3>
+        <h3>{tr("Data providers")}</h3>
         {connections.map(([id, name, info, Icon]) => {
           const active = !p.isError && !!p.data?.[id]?.credentials_present;
           return (
@@ -64,15 +65,15 @@ function Providers() {
               </div>
               <span className={"source-state" + (active ? " gain" : "")}>
                 {p.isError
-                  ? "Нет связи"
+                  ? tr("Offline")
                   : p.isLoading
-                    ? "Проверка…"
+                    ? tr("Checking…")
                     : active
-                      ? "Доступ настроен"
-                      : "Не подключено"}
+                      ? tr("Configured")
+                      : tr("Not connected")}
               </span>
               <span className="source-action">
-                Настроить <ChevronRight size={15} />
+                {tr("Configure")} <ChevronRight size={15} />
               </span>
             </a>
           );
@@ -80,7 +81,7 @@ function Providers() {
       </section>
       <section className="panel source-list">
         <h3>
-          Учебные источники <small>Без ключей API</small>
+          {tr("Practice sources")} <small>{tr("No API keys required")}</small>
         </h3>
         {training.map(([id, name, info, Icon]) => (
           <div className="source-item" key={id}>
@@ -93,9 +94,9 @@ function Providers() {
             </div>
             <span className="source-state">
               {id === "demo" && p.isError
-                ? "Нет связи"
+                ? tr("Offline")
                 : d.source === id
-                  ? "Выбран"
+                  ? tr("Selected")
                   : ""}
             </span>
             <a
@@ -103,7 +104,7 @@ function Providers() {
               href={id === "sim" ? "#market" : "#data"}
               onClick={() => set({ source: id, frame: "1d" })}
             >
-              {id === "sim" ? "Открыть рынок" : "К загрузке"}
+              {id === "sim" ? tr("Open Market") : tr("Go to downloads")}
             </a>
           </div>
         ))}
@@ -118,7 +119,7 @@ export function Preferences() {
   const active = sections.find(([k]) => sub === k)?.[0] ?? "providers";
   return (
     <div className="settings-shell">
-      <nav className="panel settings-nav" aria-label="Разделы настроек">
+      <nav className="panel settings-nav" aria-label={tr("Settings sections")}>
         {sections.map(([key, name, Icon]) => (
           <a
             key={key}
@@ -135,58 +136,73 @@ export function Preferences() {
           <div className="stack">
             <a className="source-back" href="#settings/providers">
               <ArrowLeft size={16} />
-              Все поставщики
+              {tr("All providers")}{" "}
             </a>
             {sub === "schwab" ? <SchwabSettings /> : <AlpacaSettings />}
           </div>
         ) : active === "providers" ? (
           <Providers />
         ) : active === "appearance" ? (
-          <Panel title="Внешний вид">
+          <Panel title={tr("Interface")}>
             <div className="padded form">
               <label>
-                Тема
+                {tr("Language")}
+                <select
+                  id="wave-language"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  aria-describedby="language-note"
+                >
+                  <option value="en" lang="en">
+                    English
+                  </option>
+                  <option value="ru" lang="ru">
+                    {tr("Russian")}
+                  </option>
+                </select>
+              </label>
+              <label>
+                {tr("Theme")}{" "}
                 <select
                   value={+d.dark}
                   onChange={(e) => set({ dark: !!+e.target.value })}
                 >
-                  <option value="0">Светлая</option>
-                  <option value="1">Тёмная</option>
+                  <option value="0">{tr("Light")}</option>
+                  <option value="1">{tr("Dark")}</option>
                 </select>
               </label>
               <label>
-                Плотность таблиц
+                {tr("Table density")}{" "}
                 <select
                   value={+d.compact}
                   onChange={(e) => set({ compact: !!+e.target.value })}
                 >
-                  <option value="0">Обычная</option>
-                  <option value="1">Компактная</option>
+                  <option value="0">{tr("Standard")}</option>
+                  <option value="1">{tr("Compact")}</option>
                 </select>
               </label>
               <button
                 onClick={() => {
-                  if (
-                    confirm(
-                      "Сбросить раскладку панелей во всех рабочих пространствах?",
-                    )
-                  ) {
+                  if (confirm(tr("Reset panel layouts in all workspaces?"))) {
                     set({ orders: {}, widths: {} });
-                    notify("Раскладка сброшена");
+                    notify(tr("Layout reset"));
                   }
                 }}
               >
-                Сбросить раскладку
+                {tr("Reset layout")}{" "}
               </button>
             </div>
+            <p id="language-note">
+              {tr("Changing the language automatically reloads this page.")}
+            </p>
             <p>
-              Чтобы поменять панели местами, перетащите точечный маркер
-              заголовка. Ширину меняет вертикальный разделитель. Настройки
-              сохраняются в этом браузере.
+              {tr(
+                "Drag the dotted handle in the header to move a panel. Drag the vertical divider to resize it. Your settings are saved in this browser.",
+              )}{" "}
             </p>
           </Panel>
         ) : active === "spaces" ? (
-          <Panel title="Рабочие пространства">
+          <Panel title={tr("Workspaces")}>
             <div className="padded">
               <form
                 className="bar"
@@ -195,7 +211,12 @@ export function Preferences() {
                   const s = String(
                     new FormData(e.currentTarget).get("name"),
                   ).trim();
-                  if (s && !d.spaces.includes(s)) {
+                  if (
+                    s &&
+                    !d.spaces.some(
+                      (id) => workspaceLabel(id) === workspaceLabel(s),
+                    )
+                  ) {
                     set({ spaces: [...d.spaces, s], workspace: s });
                     e.currentTarget.reset();
                   }
@@ -204,25 +225,28 @@ export function Preferences() {
                 <input
                   required
                   name="name"
-                  placeholder="Название"
+                  placeholder={tr("Name")}
                   maxLength={24}
                 />
-                <button className="primary">Создать</button>
+                <button className="primary">{tr("Create")}</button>
               </form>
             </div>
             {d.spaces.map((s) => (
               <div className="row" key={s}>
                 <button onClick={() => set({ workspace: s })}>
                   {s === d.workspace ? "✓ " : ""}
-                  {s}
+                  {workspaceLabel(s)}
                 </button>
-                {s !== "Основное" && (
+                {!isMain(s) && (
                   <button
-                    title="Убрать"
+                    title={tr("Remove")}
                     onClick={() =>
                       set({
                         spaces: d.spaces.filter((x) => x !== s),
-                        workspace: s === d.workspace ? "Основное" : d.workspace,
+                        workspace:
+                          s === d.workspace
+                            ? (d.spaces.find(isMain) ?? "Main")
+                            : d.workspace,
                       })
                     }
                   >
@@ -233,10 +257,10 @@ export function Preferences() {
             ))}
           </Panel>
         ) : active === "model" ? (
-          <Panel title="Расчёт опционов">
+          <Panel title={tr("Option pricing")}>
             <div className="form padded">
               <Num
-                label="Ставка, %"
+                label={tr("Interest rate, %")}
                 step={0.01}
                 value={d.rate}
                 min={-10}
@@ -244,7 +268,7 @@ export function Preferences() {
                 update={(rate) => set({ rate })}
               />
               <Num
-                label="Дивиденды, %"
+                label={tr("Dividend yield, %")}
                 step={0.01}
                 value={d.div}
                 min={0}
@@ -252,7 +276,7 @@ export function Preferences() {
                 update={(div) => set({ div })}
               />
               <Num
-                label="Вход, $ / контракт"
+                label={tr("Entry fee, $ / contract")}
                 value={d.fee}
                 step={0.01}
                 min={0}
@@ -261,37 +285,42 @@ export function Preferences() {
               />
             </div>
             <p>
-              Общие параметры конструктора стратегий. Комиссия учитывается при
-              входе в позицию.
+              {tr(
+                "Shared strategy builder settings. The fee applies when you open a position.",
+              )}{" "}
             </p>
           </Panel>
         ) : active === "paper" ? (
-          <Panel title="Учебный портфель">
+          <Panel title={tr("Paper portfolio")}>
             <div className="form padded">
               <Num
-                label="Стартовый капитал, $"
+                label={tr("Starting capital, $")}
                 value={d.capital}
                 min={1}
                 update={(capital) => set({ capital })}
               />
               <Num
-                label="Лимит на позицию, $"
+                label={tr("Position limit, $")}
                 value={d.limit}
                 min={1}
                 update={(limit) => set({ limit })}
               />
             </div>
             <p>
-              Эти же значения используются в разделе «Портфель». Изменения
-              сохраняются в этом браузере.
+              {tr(
+                "Portfolio uses these values too. Changes are saved in this browser.",
+              )}{" "}
             </p>
           </Panel>
         ) : (
-          <Panel title="О терминале">
-            <p>Wave {version} · Linux · Локальный клиент</p>
+          <Panel title={tr("About Wave")}>
             <p>
-              Анализ рынка, расчёт опционных стратегий и учебные сделки.
-              Терминал не отправляет заявки брокерам.
+              Wave {version} {tr("· Linux · Local client")}
+            </p>
+            <p>
+              {tr(
+                "Analyze markets, model option strategies and practice trading. Wave never sends orders to brokers.",
+              )}{" "}
             </p>
           </Panel>
         )}

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useMemo, useState } from "react";
 import { useDesk, Panel, Num, fmt, date, empty, tone, Metric } from "./core";
 import { useMarket, type Contract } from "./market";
@@ -99,61 +100,61 @@ export function Scanner() {
   return (
     <div className="stack">
       <Panel
-        title={"Вертикальные спреды · " + m.symbol}
+        title={tr("Vertical spreads · ") + m.symbol}
         tools={
           <select
-            aria-label="Сортировка"
+            aria-label={tr("Sort by")}
             value={sort}
             onChange={(e) => order(e.target.value)}
           >
-            <option value="ev">По ожиданию</option>
-            <option value="roc">По EV / риск</option>
-            <option value="pop">По вероятности</option>
-            <option value="loss">По мин. риску</option>
+            <option value="ev">{tr("Expected value")}</option>
+            <option value="roc">{tr("EV / risk")}</option>
+            <option value="pop">{tr("Probability")}</option>
+            <option value="loss">{tr("Lowest risk")}</option>
           </select>
         }
       >
         <div className="padded form">
-          <Num label="Макс. риск, $" min={1} value={risk} update={rset} />
+          <Num label={tr("Max risk, $")} min={1} value={risk} update={rset} />
           <Num
-            label="До экспирации, дн."
+            label={tr("Days to expiration")}
             min={1}
             max={1500}
             value={until}
             update={maxD}
           />
           <Num
-            label="Bid/ask, макс. %"
+            label={tr("Max bid/ask spread, %")}
             min={0}
             max={200}
             value={spread}
             update={sset}
           />
           <Num
-            label="Вероятность от, %"
+            label={tr("Min probability, %")}
             min={0}
             max={100}
             value={min}
             update={pmin}
           />
           <Num
-            label="Волатильность, %"
+            label={tr("Volatility, %")}
             min={1}
             max={300}
             value={vol}
             update={vset}
           />
           <Num
-            label="Годовой дрейф, %"
+            label={tr("Annual drift, %")}
             min={-100}
             max={100}
             value={drift}
             update={dset}
           />
           <label>
-            Тип
+            {tr("Type")}{" "}
             <select value={side} onChange={(e) => setSide(e.target.value)}>
-              <option value="">Все</option>
+              <option value="">{tr("All")}</option>
               {["Bull Call", "Bull Put", "Bear Call", "Bear Put"].map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -161,15 +162,15 @@ export function Scanner() {
           </label>
         </div>
         <p>
-          Один тикер, до шести следующих подходящих страйков. EV и вероятность
-          прибыли рассчитаны по логнормальному сценарию с заданными дрейфом и
-          волатильностью. Цена берётся из последней выбранной свечи. Учитывается
-          вход по спреду и комиссия {fmt(fee)} $ за контракт.
+          {tr(
+            "Scans up to six subsequent eligible strikes per leg for one symbol. Expected value and probability of profit use a lognormal scenario with the specified drift and volatility. The underlying price is the last selected close. Entry uses the bid/ask spread and a fee of",
+          )}{" "}
+          {fmt(fee)} {tr("USD per contract.")}{" "}
         </p>
       </Panel>
       <Panel
-        title={"Найдено · " + shown.length}
-        tools={<small>До 150 результатов</small>}
+        title={tr("Matches · ") + shown.length}
+        tools={<small>{tr("Up to 150 results")}</small>}
       >
         {shown.length ? (
           <div className="scroll">
@@ -177,14 +178,14 @@ export function Scanner() {
               <thead>
                 <tr>
                   {[
-                    "Стратегия",
-                    "Страйки",
-                    "Экспирация",
-                    "Риск $",
-                    "Прибыль $",
+                    tr("Strategy"),
+                    tr("Strikes"),
+                    tr("Expiration"),
+                    tr("Risk, $"),
+                    tr("Profit, $"),
                     "P(+)",
                     "EV $",
-                    "EV / риск",
+                    tr("EV / risk"),
                     "",
                   ].map((x) => (
                     <th key={x}>{x}</th>
@@ -204,7 +205,7 @@ export function Scanner() {
                     <td>{fmt(x.roc, 1)}%</td>
                     <td>
                       <button onClick={() => openTrade(m, x.legs)}>
-                        Разобрать
+                        {tr("Inspect")}{" "}
                       </button>
                     </td>
                   </tr>
@@ -213,7 +214,7 @@ export function Scanner() {
             </table>
           </div>
         ) : (
-          empty("Проверьте наличие цен, цепочки и границы фильтров.")
+          empty(tr("Check prices, the option chain and your filter limits."))
         )}
       </Panel>
     </div>
@@ -262,7 +263,7 @@ export function Volatility() {
   return (
     <div className="stack">
       <Panel
-        title={m.symbol + " · Волатильность"}
+        title={m.symbol + tr(" · Volatility")}
         tools={
           <>
             <select value={side} onChange={(e) => choose(e.target.value)}>
@@ -280,52 +281,52 @@ export function Volatility() {
         }
       >
         <div className="metrics">
-          <Metric label="IV около денег, %" value={fmt(atm)} />
-          <Metric label="HV 20 дней, %" value={fmt(hv)} />
-          <Metric label="IV − HV, п.п." value={fmt(atm - hv)} />
-          <Metric label="Точек IV" value={vs.length} />
+          <Metric label={tr("Near-ATM IV, %")} value={fmt(atm)} />
+          <Metric label={tr("20-day HV, %")} value={fmt(hv)} />
+          <Metric label={tr("IV − HV, pp")} value={fmt(atm - hv)} />
+          <Metric label={tr("IV points")} value={vs.length} />
         </div>
       </Panel>
       {vs.length ? (
         <>
           <div className="pair">
-            <Panel title="Улыбка волатильности">
+            <Panel title={tr("Volatility smile")}>
               <Plot
                 x={slice.map((x) => x.k)}
                 marker={m.spot}
                 zero={false}
                 sets={[
                   {
-                    title: "IV по страйкам, %",
+                    title: tr("IV by strike, %"),
                     color: "var(--accent)",
                     values: slice.map((x) => x.v),
                   },
                 ]}
               />
             </Panel>
-            <Panel title="Временная структура">
+            <Panel title={tr("Term structure")}>
               {term.length > 1 ? (
                 <Plot
                   x={term.map((x) => Math.ceil(days(x.d)))}
                   zero={false}
                   sets={[
                     {
-                      title: "ATM IV по дням, %",
+                      title: tr("ATM IV by days to expiration, %"),
                       color: "var(--up)",
                       values: term.map((x) => x.v),
                     },
                   ]}
                 />
               ) : (
-                empty("Для сравнения нужны две экспирации")
+                empty(tr("Two expirations are required for comparison"))
               )}
             </Panel>
           </div>
           <Panel
-            title="Поверхность IV · %"
+            title={tr("IV surface · %")}
             tools={
               <small>
-                От {fmt(low)} до {fmt(high)}
+                {tr("From")} {fmt(low)} {tr("to")} {fmt(high)}
               </small>
             }
           >
@@ -333,7 +334,7 @@ export function Volatility() {
               <table>
                 <thead>
                   <tr>
-                    <th>Страйк</th>
+                    <th>{tr("Strike")}</th>
                     {dates.map((d) => (
                       <th key={d}>{date(d)}</th>
                     ))}
@@ -369,12 +370,15 @@ export function Volatility() {
           </Panel>
         </>
       ) : (
-        empty("Нет корректных пар цен для расчёта IV.")
+        empty(tr("No valid price pairs for IV calculation."))
       )}
       <p>
-        Европейская модель · ставка {rate}% · дивиденды {div}% · исходная цена{" "}
-        {fmt(m.spot)}. Время закрытия и снимка может отличаться. HV считается по
-        20 дневным логарифмическим доходностям.
+        {tr("European model · rate")} {rate}
+        {tr("% · dividends")} {div}
+        {tr("% · underlying price")} {fmt(m.spot)}
+        {tr(
+          ". The close and snapshot times may differ. HV uses 20 daily log returns.",
+        )}{" "}
       </p>
     </div>
   );

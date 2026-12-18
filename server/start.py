@@ -13,12 +13,12 @@ def main():
 
     parser = argparse.ArgumentParser(description="Wave local market data server")
     parser.add_argument("--demo", action="store_true", help="Queue synthetic SPY examples")
-    parser.add_argument("--import-data",help="Перенести прежнюю базу в постоянный каталог Wave")
+    parser.add_argument("--import-data",help="Import an existing database into the persistent Wave data directory")
     opts = parser.parse_args()
     root=resolve_data(Path(__file__).parent, opts.import_data)
     os.environ["WAVE_DATA"]=str(root)
     os.environ["VOLNA_DATA"]=str(root)
-    print("Wave · Каталог данных",root,flush=True)
+    print("Wave · Data directory",root,flush=True)
     if opts.demo:
         catalog = Catalog(os.getenv("VOLNA_DATA", "data"))
         catalog.submit(Request(source="demo", symbol="SPY", kind="bars",

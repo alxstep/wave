@@ -1,57 +1,45 @@
-# Wave Server 0.4.0 · Быстрый старт на Linux
+# Wave server 0.4.0 on Linux
 
-Проверено на Linux x86_64 с Python 3.12. Запускайте от обычного пользователя в каталоге с правом записи. Для установки зависимостей нужен доступ к PyPI.
+Use a regular Linux account with write access to the installation directory. The server was tested on x86-64 Linux with Python 3.12. It requires Python 3.11 or newer, venv, Bash and access to PyPI on the first run. Review the [upgrade steps](../QUICKSTART.md#upgrade-an-existing-installation) before starting an existing installation.
 
-## 1. Подготовьте систему
+## Prepare the system
 
-Если Python 3.12, модуль venv, Bash, unzip и curl уже установлены, переходите к шагу 2. Пример для Ubuntu 24.04 со стандартным Python 3.12.
+Install missing packages on Debian or Ubuntu if needed.
 
 ```bash
 sudo apt update
 sudo apt install -y python3 python3-venv curl unzip
 ```
 
-## 2. Запустите сервер
+## Start with demo data
 
-В каталоге, куда скачали архив, выполните команды.
+Run the following in the directory containing the release ZIP. If it is already extracted, open its server directory and run the last command only.
 
 ```bash
-unzip Wave-v1.4.0.zip
-cd Wave-v1.4.0/server
+unzip Wave-v1.5.0.zip
+cd Wave-v1.5.0/server
 bash start.sh --demo
 ```
 
-Если архив уже распакован, запустите последнюю команду из каталога проекта. Скрипт создаст .venv, установит зависимости из requirements.txt и запустит API и фоновый процесс. Повторная установка выполняется при изменении requirements.txt. Если у скрипта нет права на исполнение, используйте `bash start.sh --demo`.
+The script creates .venv, installs requirements.txt and starts the API and background worker. It reinstalls packages when requirements.txt changes. Demo mode queues ten synthetic daily SPY bars and one chain with ten option contracts. It needs no broker credentials. Leave this terminal running.
 
-Режим `--demo` создаёт задания для 10 синтетических дневных свечей SPY и снимка из 10 опционных контрактов. Брокерские ключи не требуются. Оставьте терминал открытым.
+## Verify the server
 
-## 3. Проверьте результат
-
-Во втором терминале на той же машине выполните команды.
+Open another terminal on the same machine.
 
 ```bash
 curl -fsS http://127.0.0.1:8765/health
 curl -fsS http://127.0.0.1:8765/v1/jobs
 ```
 
-Через несколько секунд поле worker_ready должно стать true, а оба задания перейти в состояние done. При первом запуске с пустым хранилищем ожидается 20 строк в stored_rows.
+Within a few seconds, worker_ready should become true and both jobs should reach done. A fresh demo database should report 20 stored_rows.
 
-- [Интерактивная документация API](http://127.0.0.1:8765/docs)
-- [Снимок опционов SPY](http://127.0.0.1:8765/v1/chain?source=demo&symbol=SPY)
-- [Дневные свечи SPY](http://127.0.0.1:8765/v1/bars?source=demo&symbol=SPY&frame=1d&start=2025-03-03&end=2025-03-14)
+- [Interactive API documentation](http://127.0.0.1:8765/docs)
+- [SPY option snapshot](http://127.0.0.1:8765/v1/chain?source=demo&symbol=SPY)
+- [Daily SPY bars](http://127.0.0.1:8765/v1/bars?source=demo&symbol=SPY&frame=1d&start=2025-03-03&end=2025-03-14)
 
-Если Linux работает на удалённом сервере, откройте SSH-туннель с компьютера, на котором используете браузер. Замените user и host на свои значения и оставьте соединение открытым.
+For a remote Linux server, run `ssh -N -L 8765:127.0.0.1:8765 user@host` on the computer with the browser. Replace the login and host, and keep the tunnel open. Keep the API on loopback. For the browser client, see the [port 8770 instructions](../QUICKSTART.md#launch).
 
-```bash
-ssh -N -L 8765:127.0.0.1:8765 user@host
-```
+## Stop and restart
 
-Порт 8765 доступен только локально. Не открывайте его в интернет без аутентификации.
-
-## 4. Остановка и обычный запуск
-
-Для остановки нажмите Ctrl+C. Для запуска без новых демозаданий используйте `bash start.sh` из каталога server. Обычное хранилище находится в ~/.local/share/wave/data. При обновлении читайте [порядок переноса](../QUICKSTART.md) до первого запуска.
-
-Подробнее об источниках, авторизации и параметрах загрузки читайте в [README.md](README.md).
-
-См. [инструкцию подключения Schwab в терминале](../SCHWAB.md).
+Press Ctrl+C. Run `bash start.sh` in this server directory to start without new demo jobs. Market history and schedules persist in `~/.local/share/wave/data` by default. See [the API guide](README.md), [Alpaca setup](../ALPACA.md) and [Schwab setup](../SCHWAB.md).

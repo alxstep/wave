@@ -1,31 +1,33 @@
-# Charles Schwab в Wave 1.4.0
+# Connect Charles Schwab
 
-Интерфейс подключения находится в [Настройках](http://127.0.0.1:8770/#settings/schwab). Он работает в комплекте с сервером 0.4.0 из этого архива. Если в терминале выбран Schwab, из разделов «Рынок» и «Данные» можно перейти туда кнопкой «Настроить Schwab». Для подключения не нужны скрипты входа, команды для токена или редактирование файлов.
+Open [Settings → Data providers → Charles Schwab](http://127.0.0.1:8770/#settings/schwab). Use the server shipped with Wave. Wave requests market data and has no live order or brokerage account management endpoints.
 
-## Если у вас уже есть access token
+## Use an existing access token
 
-Выберите «Готовый токен», вставьте сам access token без слова Bearer и нажмите «Применить токен». Это временная сессия, без автоматического обновления. App Key и App Secret в это поле не подходят.
+Select **Existing token**, paste the token without the Bearer prefix and choose **Apply token**. This temporary session lasts until the token expires or the server stops. It cannot refresh automatically. The field accepts an access token only. App Key and App Secret belong in the OAuth form.
 
-## Если вы подключаете свой счёт впервые
+## Set up OAuth
 
-1. Откройте [портал Schwab Developer](https://developer.schwab.com/products/trader-api--individual). Подайте заявку на Trader API — Individual с продуктом Market Data Production. Для этой интеграции не требуется Accounts and Trading.
-2. В Dashboard → Apps → Create App создайте приложение для личного пользования. Укажите Callback URL **https://127.0.0.1:8182** без завершающего слеша. Если приложение уже создано, проверьте, что у него указан тот же адрес и одобрен доступ к продукту.
-3. После одобрения откройте App Details. В Wave выберите «OAuth 2.0». Вставьте App Key (Client ID) и App Secret (Client Secret). Поле Callback URL должно точно совпасть с регистрацией, включая порт и слеш. Допустим локальный адрес HTTPS на 127.0.0.1 без дополнительного пути. Порты 8765 и 8770 заняты Wave.
-4. Если нужен доступ после перезапуска, отметьте «Сохранить зашифрованный профиль на сервере». Отдельный пароль не нужен.
-5. Нажмите «Начать подключение» и «Войти на сайте Schwab». В новой вкладке войдите у брокера и разрешите доступ. Оставьте вкладку Wave открытой. Только официальный сайт Schwab должен получать ваш пароль брокера.
-6. После подтверждения браузер перейдёт на 127.0.0.1. Локальный обработчик на порту 8182 не запускается. Сообщение об отказе в соединении ожидаемо. Сразу скопируйте **полный адрес** через Ctrl+L, Ctrl+C, вернитесь в Wave, вставьте его в «Адрес после подтверждения» и нажмите «Завершить подключение». Если нет параметров code и state, начните подключение заново. Не пересылайте адрес и не публикуйте его в логах.
-7. Нажмите «Проверить доступ». Wave запрашивает у Schwab дневные свечи SPY. Успешный ответ показывает время проверки и число свечей. Проверка не записывает их в хранилище и не подтверждает права на все типы данных.
+1. In the [Schwab Developer Portal](https://developer.schwab.com/products/trader-api--individual), request Trader API — Individual with Market Data Production. Wave does not need Accounts and Trading.
+2. Open Dashboard → Apps → Create App. Register `https://127.0.0.1:8182` as the callback URL without a trailing slash. For an existing app, verify the URL and product approval.
+3. After approval, open App Details. In Wave, select **OAuth 2.0**. Enter App Key (Client ID) and App Secret (Client Secret). The registered callback must match the Wave field exactly, including port and trailing slash. Use HTTPS on 127.0.0.1 with no additional path. Wave already uses ports 8765 and 8770.
+4. To retain access across server restarts, select **Save encrypted profile on the server**. No separate password is required.
+5. Select **Start connection**, then **Sign in at Schwab**. Leave Wave open. Sign in and approve access in the new tab. Enter your brokerage login only on the Schwab website.
+6. After approval the browser redirects to 127.0.0.1. Wave does not start a listener on 8182, so a connection refusal is expected. Immediately copy the **full address** with Ctrl+L and Ctrl+C. Paste it into **Redirect URL after approval** and select **Finish connecting**. If code or state is missing, restart authorization. Keep the redirect URL private and out of logs.
+7. Select **Verify access**. Wave requests daily SPY bars and shows the verification time and bar count. This does not store the bars or verify every data entitlement.
 
-## Как увидеть график и опционы
+## View prices and options
 
-Нажмите «К загрузке SPY» и «Загрузить». Когда статус задания станет done, нажмите на тикер в очереди. Для другого актива замените тикер в форме запроса. Для опционов в «Данных» выберите Schwab, тот же тикер, «Опционы» и «Один раз». Нажмите «Загрузить». После завершения откройте «Рынок». Это текущий снимок доступной части опционной цепочки.
+Choose **Load SPY data**, then **Load**. When the job completes, select its symbol. Change the symbol in Data to request another instrument.
 
-## Управление доступом
+For an option chain, select Schwab, the same symbol, **Options** and **Once** in Data. Choose **Load**, wait for completion and open Market. The result is a current snapshot of the available portion of the chain.
 
-- OAuth обновляет access token по запросу данных, если Schwab выдал действующий refresh token. После отказа при обновлении нажмите «Повторить вход». Продление сессии может требовать участия пользователя. При отключении доступа в Schwab удалите профиль в Wave.
-- «Отключить» удаляет сохранённый профиль из Wave. Для отзыва согласия используйте сайт Schwab. Если задан SCHWAB_ACCESS_TOKEN, удалите его из окружения перед следующим запуском.
-- Уже начатый сетевой запрос может завершиться. Очередь Schwab ждёт разблокировки подключения. Чтобы совсем остановить регулярное задание, отмените его отдельно в «Данных». Неуспешное задание после восстановления доступа повторите вручную.
-- Сервер хранит профиль в .schwab-v1.enc. Для чтения старого профиля Volna введите прежнюю парольную фразу один раз. При утрате доступа удалите профиль и подключитесь заново. Подробности в [инструкции](QUICKSTART.md).
-- Приложение рассчитано на личную Linux-машину. Любой процесс с локальным доступом к API может пользоваться подключённым источником. Используйте только localhost или SSH-туннель. Не открывайте порты в интернет.
+## Manage access
 
-[Создание приложения у Schwab](https://developer.schwab.com/user-guides/apis-and-apps/create-an-app) · [Справка по ручному возврату из браузера](https://schwab-py.readthedocs.io/en/latest/auth.html)
+- Wave refreshes OAuth on a data request when Schwab has supplied a valid refresh token. If refresh fails, choose **Reconnect**. Reauthorization may require signing in again.
+- **Disconnect** removes the saved Wave profile. Revoke access at Schwab separately. Remove any SCHWAB_ACCESS_TOKEN environment variable to prevent it from taking effect on restart.
+- A request already in progress may finish. Cancel recurring jobs separately in Data. Retry failed jobs manually after restoring access.
+- The encrypted profile is stored in `.schwab-v1.enc`. Migrating an older Volna profile requires its passphrase once. If you cannot restore the key, delete the profile and reconnect. See [Storage and credentials](QUICKSTART.md#storage-and-credentials).
+- Use a private Linux account and a local connection or SSH tunnel. Other processes with local API access can use connected providers. Do not publish the ports.
+
+[Schwab app setup](https://developer.schwab.com/user-guides/apis-and-apps/create-an-app) · [Manual browser redirect reference](https://schwab-py.readthedocs.io/en/latest/auth.html)

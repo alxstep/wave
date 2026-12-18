@@ -14,7 +14,7 @@ def import_old(old, target):
     from .worker import writer_lock
     target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     if target.exists() and any(target.iterdir()):
-        raise RuntimeError("Каталог назначения не пуст. Проверьте WAVE_DATA.")
+        raise RuntimeError("Destination directory is not empty. Check WAVE_DATA.")
     with writer_lock(old), tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         tmp=Path(tmp)
         with sqlite3.connect(database(old).as_uri()+"?mode=ro",uri=True) as src, sqlite3.connect(database(tmp)) as dst:
@@ -22,10 +22,10 @@ def import_old(old, target):
             for (name,) in dst.execute("SELECT path FROM files"):
                 rel=Path(name)
                 if rel.is_absolute() or '..' in rel.parts or rel.parts[0]!='market' or rel.suffix!='.parquet':
-                    raise ValueError("Неожиданный путь к котировкам")
+                    raise ValueError("Unexpected market data path")
                 path=old/rel
                 if not path.resolve().is_relative_to(old):
-                    raise ValueError("Файл находится вне хранилища")
+                    raise ValueError("File outside the data directory")
                 (tmp/rel).parent.mkdir(parents=True,exist_ok=True)
                 try:
                     # Published batches are immutable and remain visible if either installation is removed.
@@ -48,12 +48,12 @@ def resolve_data(server, legacy=None):
     target=target.expanduser().resolve()
     if database(target).is_file():
         if legacy:
-            raise RuntimeError("База Wave уже существует. Автоматическая перезапись отключена.")
+            raise RuntimeError("A Wave database already exists. Automatic overwrite is disabled.")
         return target
     if legacy:
         old=Path(legacy).expanduser().resolve()
         if not database(old).is_file():
-            raise RuntimeError("Нет catalog.sqlite3 в указанном каталоге.")
+            raise RuntimeError("No catalog.sqlite3 found in the specified directory.")
     else:
         parent=server.parent.parent
         choices=[server/'data',server.parent/'data',parent/'VolnaServer/data']
@@ -63,9 +63,9 @@ def resolve_data(server, legacy=None):
         if not found:
             return target
         if len(found)>1:
-            raise RuntimeError("Найдено несколько баз. Запустите bash server/start.sh --import-data ПУТЬ\n"+
+            raise RuntimeError("Multiple databases found. Run bash server/start.sh --import-data PATH\n"+
                                "\n".join(map(str,found)))
         old=found[0]
-    print("Перенос истории из",old,flush=True)
+    print("Importing history from",old,flush=True)
     import_old(old,target)
     return target

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useState } from "react";
 import { day, Metric, Panel, fmt, signed, tone, notify, empty } from "./core";
 import { useMarket } from "./market";
@@ -43,37 +44,40 @@ export function Flows() {
   return (
     <div className="stack">
       <Panel
-        title={m.symbol + " · Режим инструмента"}
+        title={m.symbol + tr(" · Market regime")}
         tools={<small>{m.latest?.event_at.slice(0, 10)}</small>}
       >
         {r ? (
           <>
             <div className="metrics">
-              <Metric label="Состояние" value={r.label} />
+              <Metric label={tr("Regime")} value={r.label} />
               <Metric
-                label="Изменение за 20 дней"
+                label={tr("20-day change")}
                 value={signed(r.change) + "%"}
               />
               <Metric
-                label="От пика за 60 дней"
+                label={tr("Below 60-day high")}
                 value={fmt(-r.drawdown) + "%"}
               />
-              <Metric label="Волатильность в год" value={fmt(r.vol) + "%"} />
+              <Metric
+                label={tr("Annualized volatility")}
+                value={fmt(r.vol) + "%"}
+              />
             </div>
             <p>
-              Просадка от 20% означает глубокое снижение. От 10% или при HV20 от
-              35% отмечается стресс. В других случаях тренд определяется
-              движением на ±3% за 20 сессий. Это описание последних свечей, без
-              прогноза кризиса.
+              {tr(
+                "A drawdown of 20% or more signals a deep decline. A 10% drawdown or HV20 of at least 35% indicates stress. Otherwise, a 20-session move of ±3% determines the trend. This describes recent bars and does not predict a crisis.",
+              )}{" "}
             </p>
           </>
         ) : (
-          empty("Для определения режима нужны 60 дневных свечей.")
+          empty(tr("Market regime requires 60 daily bars."))
         )}
       </Panel>
       <Panel
         title={
-          "Позиции участников · " + (raw ? "импорт CSV" : "вымышленный пример")
+          tr("Trader positions · ") +
+          (raw ? tr("CSV import") : tr("sample data"))
         }
         tools={
           <>
@@ -82,10 +86,10 @@ export function Flows() {
               download="positions.csv"
               href={"data:text/csv;charset=utf-8," + encodeURIComponent(demo)}
             >
-              Шаблон CSV
+              {tr("CSV template")}{" "}
             </a>
             <button onClick={() => document.getElementById("import")?.click()}>
-              Импорт CSV
+              {tr("Import CSV")}{" "}
             </button>
             <input
               id="import"
@@ -97,7 +101,7 @@ export function Flows() {
                 e.target.value = "";
                 if (!f) return;
                 try {
-                  if (f.size > 1000000) throw Error("До 1 МБ");
+                  if (f.size > 1000000) throw Error(tr("Up to 1 MB"));
                   const str = await f.text();
                   parse(str);
                   localStorage.setItem("volna.flow", str);
@@ -110,13 +114,13 @@ export function Flows() {
             {raw && (
               <button
                 onClick={() => {
-                  if (confirm("Убрать данные импорта?")) {
+                  if (confirm(tr("Remove imported data?"))) {
                     localStorage.removeItem("volna.flow");
                     edit("");
                   }
                 }}
               >
-                Сброс
+                {tr("Reset")}{" "}
               </button>
             )}
           </>
@@ -124,7 +128,7 @@ export function Flows() {
       >
         <div className="form padded">
           <label>
-            Рынок отчёта
+            {tr("Report market")}{" "}
             <select value={market} onChange={(e) => choose(e.target.value)}>
               {markets.map((x) => (
                 <option key={x}>{x}</option>
@@ -132,7 +136,7 @@ export function Flows() {
             </select>
           </label>
           <label>
-            Группа
+            {tr("Group")}{" "}
             <select value={group} onChange={(e) => pick(e.target.value)}>
               {groups.map((x) => (
                 <option key={x}>{x}</option>
@@ -140,7 +144,7 @@ export function Flows() {
             </select>
           </label>
           <label>
-            Публикации до конца дня UTC
+            {tr("Published by end of day UTC")}{" "}
             <input
               type="date"
               max={day()}
@@ -153,21 +157,21 @@ export function Flows() {
           <>
             <div className="metrics">
               <Metric
-                label="Нетто, контрактов"
+                label={tr("Net contracts")}
                 value={fmt(net, 0)}
                 cls={tone(net)}
               />
               <Metric
-                label="Изменение нетто"
+                label={tr("Net change")}
                 value={signed(change, 0)}
                 cls={tone(change)}
               />
               <Metric
-                label="Нетто / OI"
+                label={tr("Net / OI")}
                 value={fmt((net / x.oi) * 100) + "%"}
               />
               <Metric
-                label="Лаг публикации, дней"
+                label={tr("Publication lag, days")}
                 value={Math.round(
                   (Date.parse(x.published.slice(0, 10)) - Date.parse(x.asof)) /
                     86400000,
@@ -181,7 +185,7 @@ export function Flows() {
                 labels={data.map((x) => x.asof)}
                 sets={[
                   {
-                    title: "Длинные минус короткие",
+                    title: tr("Long minus short"),
                     values: a,
                     color: "var(--accent)",
                   },
@@ -192,12 +196,12 @@ export function Flows() {
               <table>
                 <thead>
                   <tr>
-                    <th>На дату</th>
-                    <th>Публикация UTC</th>
+                    <th>{tr("As of")}</th>
+                    <th>{tr("Published UTC")}</th>
                     <th>Long</th>
                     <th>Short</th>
                     <th>OI</th>
-                    <th>Нетто</th>
+                    <th>{tr("Net")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,10 +223,12 @@ export function Flows() {
             </div>
           </>
         ) : (
-          empty("На эту дату публикаций нет.")
+          empty(tr("No reports published by this date."))
         )}
         <p>
-          Рынок отчёта выбирается отдельно от тикера. Приведите данные{" "}
+          {tr(
+            "The report market is independent of the selected symbol. Format",
+          )}{" "}
           <a
             target="_blank"
             rel="noreferrer"
@@ -230,8 +236,9 @@ export function Flows() {
           >
             CFTC TFF
           </a>{" "}
-          к формату шаблона. Укажите фактическое время публикации в UTC. Файл
-          остаётся в браузере.
+          {tr(
+            "data using the template. Enter the actual publication time in UTC. The file stays in this browser.",
+          )}{" "}
         </p>
       </Panel>
     </div>

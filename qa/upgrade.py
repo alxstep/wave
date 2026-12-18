@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as td:
  d=pathlib.Path(td)
  with zipfile.ZipFile(sys.argv[1]) as z:z.extractall(d)
  old=d/'Volna-v1.3.1/server'
- new=d/'Wave-v1.4.0'
+ new=d/'Wave-v1.5.0'
  shutil.copytree(root,new,ignore=shutil.ignore_patterns("node_modules",".qa","__pycache__",".venv","data",".git","*.enc","*.key","*.log","*.sqlite3*"))
  py=sys.executable
  for k in ['WAVE_DATA','VOLNA_DATA','SCHWAB_ACCESS_TOKEN','APCA_API_KEY_ID','APCA_API_SECRET_KEY']:os.environ.pop(k,None)
@@ -77,17 +77,17 @@ assert cat.jobs(jid)[0]["fetched"]==780'''],cwd=old,check=True)
    print(older,span())
    return span()
   def csv(n):
-   with p.expect_download() as dl:p.locator('[title="Скачать текущее окно CSV"]').click()
+   with p.expect_download() as dl:p.locator('[title="Download current window as CSV"]').click()
    rows=dl.value.path().read_text().splitlines()[1:]
    print('csv',len(rows))
    assert len(rows)==n
   def select(f):
-   p.locator('select[aria-label="Таймфрейм"]').first.select_option(f)
+   p.locator('select[aria-label="Timeframe"]').first.select_option(f)
    settle()
    chart.wait_for()
    settle()
   def period(n):
-   p.locator('select[aria-label="Количество точек"]').first.select_option(str(n))
+   p.locator('select[aria-label="Number of points"]').first.select_option(str(n))
    settle()
   screen()
   print('initial',span())
@@ -124,14 +124,14 @@ assert cat.jobs(jid)[0]["fetched"]==780'''],cwd=old,check=True)
   print(p.locator('.study-line').inner_text())
   assert 'EMA 50' in p.locator('.study-line').inner_text()
   screen()
-  p.locator('.study-chip [title="Удалить инструмент"]').last.click()
+  p.locator('.study-chip [title="Remove tool"]').last.click()
   p.goto(url+'/#data')
   p.locator('.stored button.danger').click()
   p.locator('.delete-box button').first.click()
   assert len(inventory())==1
   p.locator('.stored button.danger').click()
   p.locator('.delete-box button.danger').click()
-  p.get_by_text("Пока нет сохранённых рядов.").wait_for()
+  p.get_by_text("No saved series yet.").wait_for()
   assert inventory()==[] and list((old/'data').rglob('*.parquet'))
   print('DELETION OK',errs)
   for broker in ['alpaca','schwab']:

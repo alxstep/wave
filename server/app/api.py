@@ -95,7 +95,7 @@ def create_app(root=None, *, background=True):
 
     def check_symbol(source, symbol):
         if source == "demo" and symbol not in DEMO_SYMBOLS:
-            raise HTTPException(422, f"{symbol} отсутствует в учебном наборе. Выберите тикер из списка демо.")
+            raise HTTPException(422, f"{symbol} is not in the demo dataset. Choose a symbol from the demo list.")
 
     @api.get("/v1/providers")
     def sources():
@@ -121,7 +121,7 @@ def create_app(root=None, *, background=True):
     @api.post("/v1/storage/delete")
     def remove(spec: Removal, request: HTTPRequest):
         if request.headers.get("x-volna-ui")!="1" or request.url.query:
-            raise HTTPException(403,"Удаление доступно в интерфейсе Wave.")
+            raise HTTPException(403,"Delete data through the Wave interface.")
         try:
             return data.remove_series(spec)
         except ValueError as exc:
@@ -133,9 +133,9 @@ def create_app(root=None, *, background=True):
         if body.kind=="bars" and not plan(cat,body)[0]:
             return {"id":cat.submit(body,offline=True)}
         if body.source == "schwab" and not session.status()["connected"]:
-            raise HTTPException(409, "Подключите Schwab в настройках Wave.")
+            raise HTTPException(409, "Connect Schwab in Wave settings.")
         if body.source == "alpaca" and not alpaca.status()["connected"]:
-            raise HTTPException(409, "Подключите Alpaca в настройках Wave.")
+            raise HTTPException(409, "Connect Alpaca in Wave settings.")
         return {"id": cat.submit(body)}
 
     @api.get("/v1/jobs")

@@ -42,7 +42,7 @@ test('report chronology and regimes',()=>{
  const header='market,asof,published,group,long,short,oi\n'
  assert.throws(()=>parse(header+'TEST,2025-01-10,2025-01-09T12:00Z,G,100,0,120'))
  assert.equal(parse(header+'TEST,2025-01-10,2025-01-11T12:00Z,G,100,0,120')[0].long,100)
- assert.equal(regime([...Array(59).fill(100),75]).label,'Глубокая просадка')
+ assert.equal(regime([...Array(59).fill(100),75]).label,'Deep drawdown')
 })
 import {train,simulate} from '../src/learn.ts'
 test('online labels cannot leak into the past',()=>{
@@ -62,8 +62,8 @@ test('export escapes quotes and protects spreadsheet formulas',()=>{
 import {windowParams,batch,labelFrame,fast,frameTime} from '../src/frames.ts'
 test('recent history pages use bounded reverse offsets',()=>{
  assert.deepEqual(windowParams(batch+1,150),{limit:"151",tail:"true",offset:"150"})
- assert.equal(labelFrame('15m'),'15 мин')
- assert.equal(labelFrame('1M'),'1 месяц')
+ assert.equal(labelFrame('15m'),'15 min')
+ assert.equal(labelFrame('1M'),'1 month')
  assert.equal(fast('1t'),true)
  assert.equal(frameTime("2025-02-03T14:40:21.123456789Z","1t"),"14:40:21.123456789")
 })
@@ -76,12 +76,12 @@ test('cash VIX is distinct from securities and broker-specific symbols',()=>{
 test('legacy empty downloads, new empty results and real successful downloads',()=>{
  const result=(symbol,state,fetched,error)=>jobOutcome({request:{source:'alpaca',symbol},state,fetched,error})
  for(const state of ['done','no_data']){
-  assert.match(result('VIX',state,0).status,/недоступен/)
-  assert.equal(result('SPY',state,0).status,'Нет данных за период')
+  assert.match(result('VIX',state,0).status,/unavailable/)
+  assert.equal(result('SPY',state,0).status,'No data for this period')
  }
- assert.equal(result('SPY','done',96666).status,'done')
+ assert.equal(result('SPY','done',96666).status,'Completed')
  assert.equal(result('VIX','failed',0,'HTTP 403').status,'HTTP 403')
- assert.equal(result('VIX','running',0).status,'running')
+ assert.equal(result('VIX','running',0).status,'Running')
 })
 
 import {lines,defaults} from '../src/analysis.ts'
@@ -100,5 +100,38 @@ test('chart indicators use the requested rolling interval',()=>{
 test('cached bars are distinct from an empty response',()=>{
  const r=jobOutcome({state:'done',request:{source:'alpaca',symbol:'SPY'},output_count:26,fetched:0})
  assert.equal(r.warn,false)
- assert.equal(r.status,'Из базы')
+ assert.equal(r.status,'From storage')
+})
+
+import {supportedLanguage, workspaceLabel, tr, message} from '../src/i18n.ts'
+import {russian} from '../src/locales/ru.ts'
+import {readFileSync, readdirSync} from 'node:fs'
+test('English is the default, including an invalid preference or old saved workspace',()=>{
+ for(const value of ['en','fr',null,undefined,'']) assert.equal(supportedLanguage(value),'en')
+ assert.equal(supportedLanguage('ru'),'ru')
+ assert.equal(tr('Market'),'Market')
+ assert.equal(workspaceLabel(russian.Main),'Main')
+ assert.equal(workspaceLabel('My personal desk'),'My personal desk')
+ assert.equal(message(russian['Connect Schwab in Wave settings.']),'Connect Schwab in Wave settings.')
+})
+test('English source strings have translations in the separate language pack',()=>{
+ const dir=new URL('../src/',import.meta.url)
+ let n=0
+ for (const f of readdirSync(dir).filter(f=>/\.tsx?$/.test(f))) {
+   const text=readFileSync(new URL(f,dir),'utf8')
+   assert.doesNotMatch(text,/\p{Script=Cyrillic}/u,f)
+   for (const m of text.matchAll(/\btr\(\s*("(?:[^"\\]|\\.)*")/g)) {
+     const key=JSON.parse(m[1])
+     assert.ok(Object.hasOwn(russian,key),f+' missing '+key)
+     n++
+   }
+ }
+ assert.ok(n>500)
+})
+
+test('legacy dynamic provider messages keep the symbol or status code',()=>{
+ for (const [key, token, value] of [
+   ["Schwab OAuth HTTP {r.status_code}. Check the keys and Callback URL, then sign in again.", "{r.status_code}", "403"],
+   ["{symbol} is not in the demo dataset. Choose a symbol from the demo list.", "{symbol}", "ZZZZ"]
+ ]) assert.equal(message(russian[key].replace(token,value)),key.replace(token,value))
 })

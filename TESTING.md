@@ -1,14 +1,19 @@
-# Проверка Wave 1.4.0
+# Testing Wave 1.5.0
 
-## Алгоритмы и API
+## Models and API
 
-В client запустите `npm ci`, затем `npm test` и `npm run build`. Требуется Node.js 22.18+ или 24. В server используйте виртуальное окружение проекта и `.venv/bin/python -m unittest discover -v`.
+Use Node.js 22.18+ or 24 for development. Run the following from the project root after the server launch script has installed its virtual environment.
 
-Клиентские тесты проверяют модели, экспорт, индикаторы и состояние очереди. Серверные тесты включают перенос истории, повторное использование, пересечения дат, агрегацию, удаление и сохранение профилей.
+```bash
+(cd client && npm ci && npm test && npm run build)
+(cd server && .venv/bin/python -m unittest discover -v)
+```
 
-## Сквозная проверка
+Client checks cover pricing, risk, simulated execution, chronology, CSV, indicators, cached job results and localization. Server tests use temporary directories and simulated provider responses. They cover imports, partial coverage, aggregation, history paging, deletion and credential storage.
 
-Используйте отдельную тестовую машину Linux со свободными портами 8765 и 8770. Для штатного запуска этот шаг не нужен. Выполните в корне распакованного проекта.
+## Browser tests
+
+Use a separate Linux test environment with ports 8765 and 8770 free. Create the environment below in the project root. These dependencies are only needed for testing.
 
 ```bash
 python3.12 -m venv .qa
@@ -17,8 +22,10 @@ python3.12 -m venv .qa
 .qa/bin/python qa/browser.py
 ```
 
-Уже установленный Chromium можно выбрать через переменную CHROMIUM_PATH. Скрипт поднимает оба локальных процесса с временным каталогом данных и без брокерских ключей. Он проверяет WebSocket, переход между сканером и стратегиями, ручное открытие и закрытие, остановку входов, исторический повтор, фильтр публикаций, оба режима алгоритма, экспорт снимка и свечей, новое задание, темы и мобильную ширину. Скриншоты и run.log остаются в текущей папке. Тесты поставщиков используют имитацию ответов. Нагрузочные испытания и проверка подключения к брокеру не проводились.
+Set CHROMIUM_PATH to use an existing Chromium executable. The script launches a temporary demo server and client. It checks WebSocket events, strategy workflows, paper trading, historical replay, report dates, both ML modes, CSV export, jobs, themes and mobile width. It also verifies English on a fresh Russian-locale browser, tests the language selector in both directions and confirms persistence across reloads. Screenshots and run.log remain in the working directory.
 
-## Проверка перехода с Volna 1.3.1
+## Upgrade from Volna 1.3.1
 
-В отдельном окружении с зависимостями сервера и Playwright запустите `python qa/upgrade.py /путь/Volna-v1.3.1.zip`. Нужен Chromium для Playwright или переменная CHROMIUM_PATH. Порты 8765 и 8770 должны быть свободны. Используйте только исходный доверенный архив. Тест создаёт временную базу с 780 минутными свечами, импортирует её, проверяет локальную агрегацию, перетаскивание в обе стороны, CSV, индикаторы и удаление.
+Run `.qa/bin/python qa/upgrade.py /path/to/Volna-v1.3.1.zip` with a trusted original archive. The test executes that release in a temporary folder, creates 780 synthetic minute bars, imports them and checks local aggregation, both panning limits, CSV, indicators and deletion. It leaves the source archive intact.
+
+Tests use simulated data and mocked providers. They do not validate live broker accounts or production load.

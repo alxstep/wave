@@ -41,7 +41,7 @@ class AlpacaSession:
 
     def credentials(self):
         with self.lock:
-            require(self.info, "Подключите Alpaca в настройках Wave.")
+            require(self.info, "Connect Alpaca in Wave settings.")
             return self.headers(self.info)
 
     def probe(self, info):
@@ -53,15 +53,15 @@ class AlpacaSession:
                 rows = Alpaca(client, self.headers(info)).fetch(req)
         except ProviderError as exc:
             if str(exc) in ("Provider HTTP 401", "Provider HTTP 403"):
-                raise ProviderError("Alpaca отклонила запрос. Проверьте оба ключа и доступ к IEX.") from None
+                raise ProviderError("Alpaca rejected the request. Check both keys and IEX access.") from None
             raise
-        require(rows, "Alpaca не вернула дневные свечи SPY за две недели.")
+        require(rows, "Alpaca returned no daily SPY bars for the last two weeks.")
         return dict(at=time.time(), count=len(rows))
 
     def action(self, operation, data):
         with self.lock:
             if operation == "connect":
-                require(not self.file.exists(), "Сначала отключите сохранённый профиль.")
+                require(not self.file.exists(), "Disconnect the saved profile first.")
                 info = dict(key=field(data, "key"), secret=field(data, "secret"), mode="session")
                 box = None
                 if data.get("remember") is True:
@@ -73,16 +73,16 @@ class AlpacaSession:
                 save_encrypted(self.file, info, box)
                 self.info, self.verified = info, verified
             elif operation == "test":
-                require(self.info, "Сначала подключите Alpaca.")
+                require(self.info, "Connect Alpaca first.")
                 self.verified = None
                 self.verified = self.probe(self.info)
             elif operation == "unlock":
-                require(self.status()["locked"], "Нет заблокированного профиля.")
+                require(self.status()["locked"], "No locked profile found.")
                 blob = self.file.read_bytes()
                 try:
                     info = json.loads(encryption(data.get("password"), blob[:16]).decrypt(blob[16:]))
                 except InvalidToken:
-                    raise ProviderError("Неверная парольная фраза или повреждён профиль.") from None
+                    raise ProviderError("Incorrect passphrase or damaged profile.") from None
                 if data.get("migrate"):
                     save_encrypted(self.file,info,machine_box(self.file))
                     self.old_profile=False
@@ -91,8 +91,8 @@ class AlpacaSession:
                 if operation == "disconnect":
                     self.file.unlink(missing_ok=True)
                 else:
-                    require(self.file.exists(), "Профиль не сохранён.")
+                    require(self.file.exists(), "No saved profile.")
                 self.info, self.verified = {}, None
             else:
-                raise ProviderError("Неизвестное действие.")
+                raise ProviderError("Unknown action.")
             return self.status()

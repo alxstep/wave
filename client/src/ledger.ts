@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { days, summary, usable, type Leg } from "./finance.ts";
 import type { Contract } from "./market";
 export type Position = {
@@ -26,7 +27,7 @@ export function validate(
   halted: boolean,
 ) {
   const { loss } = summary(legs, fee);
-  if (halted) return "Входы остановлены";
+  if (halted) return tr("New entries paused");
   if (
     !legs.length ||
     legs.some(
@@ -39,11 +40,11 @@ export function validate(
         l.c.expiration !== legs[0].c.expiration,
     )
   )
-    return "Некорректный контракт";
-  if (!Number.isFinite(loss)) return "Риск не ограничен";
-  if (loss <= 0) return "Проверьте котировки";
-  if (loss > limit) return "Превышен лимит позиции";
-  if (loss > free) return "Недостаточно свободного капитала";
+    return tr("Invalid contract");
+  if (!Number.isFinite(loss)) return tr("Unlimited risk");
+  if (loss <= 0) return tr("Check quotes");
+  if (loss > limit) return tr("Position limit exceeded");
+  if (loss > free) return tr("Insufficient free capital");
   return "";
 }
 export function liquidation(p: Position, chain: Contract[]) {

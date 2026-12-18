@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { notify, useDesk } from "./core";
 import type { Bar, Market } from "./market";
@@ -68,7 +69,7 @@ export function useHistory(m: Market) {
       if (manual) move((x) => x + 1);
     } catch {
       if (!ctrl.signal.aborted)
-        notify("Не удалось подгрузить историю. Повторите запрос.");
+        notify(tr("Could not load more history. Please try again."));
     } finally {
       if (pending.current === ctrl) {
         pending.current = null;
@@ -114,7 +115,7 @@ export function useHistory(m: Market) {
       move((x) => x + 1);
       return true;
     } catch {
-      if (!ctrl.signal.aborted) notify("Не удалось загрузить весь период.");
+      if (!ctrl.signal.aborted) notify(tr("Could not load the full period."));
       return false;
     } finally {
       if (pending.current === ctrl) {
